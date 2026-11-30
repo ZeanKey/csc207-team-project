@@ -1,7 +1,8 @@
 package data_access;
 
-import entity.Recipe;
 import org.junit.jupiter.api.Test;
+import use_case.search_recipes.RecipeSearchResult;
+
 import java.io.IOException;
 import java.net.URI;
 import java.util.ArrayList;
@@ -16,70 +17,73 @@ class MealDbRecipeDataAccessObjectTest {
     private static final String FULL = """
             {"meals":[{"idMeal":"52771","strMeal":"Pasta", "strCategory":"Vegetarian",
             "strArea":"Italian", "strInstructions":"Cook", "strMealThumb":"https://example.com/a.jpg",
-            "strIngredient1":"Garlic", "strMeasure1":"2 cloves", "strIngredient2":"",
-            "strIngredient3":null, "strIngredient4":"Pepper", "strMeasure4":null}]}
+            "strIngredient1":"Garlic", "strMeasure1":"2 cloves"}]}
+            """;
+    private static final String FILTERED = """
+            {"meals":[{"strMeal":"Pasta","strMealThumb":"https://example.com/a.jpg","idMeal":"52771"},
+            {"strMeal":"Soup","strMealThumb":"https://example.com/b.jpg","idMeal":"52772"}]}
             """;
 
     @Test
-    void nameSearchEncodesKeywordAndMapsFullRecipe() throws IOException {
+    void nameSearchEncodesKeywordAndMapsResult() throws IOException {
         List<URI> requests = new ArrayList<>();
         MealDbRecipeDataAccessObject dao = new MealDbRecipeDataAccessObject(uri -> {
             requests.add(uri);
             return FULL;
         });
 
-        Recipe recipe = dao.searchByName("pasta & sauce").get(0);
+        RecipeSearchResult result = dao.searchByName("pasta & sauce").get(0);
 
+        assertEquals(1, requests.size());
         assertTrue(requests.get(0).toString().endsWith("search.php?s=pasta+%26+sauce"));
-        assertEquals("meal:52771", recipe.getId());
-        assertEquals("Pasta", recipe.getName());
-        assertEquals("Cook", recipe.getInstruction());
-        assertEquals(URI.create("https://example.com/a.jpg"), recipe.getThumbnail());
-        assertEquals(2, recipe.getIngredients().size());
-        assertEquals("Garlic", recipe.getIngredients().get(0).getDisplayName());
-        assertEquals("2 cloves", recipe.getIngredients().get(0).getMeasureDescription());
-        assertEquals("", recipe.getIngredients().get(1).getMeasureDescription());
+        assertEquals("meal:52771", result.getId());
+        assertEquals("Pasta", result.getName());
+        assertEquals(URI.create("https://example.com/a.jpg"), result.getThumbnail());
     }
 
     @Test
-    void ingredientSearchLoadsFullDetailsForEachMatch() throws IOException {
+    void ingredientSearchMakesOneRequestAndDoesNotLoadDetails() throws IOException {
         List<URI> requests = new ArrayList<>();
         MealDbRecipeDataAccessObject dao = new MealDbRecipeDataAccessObject(uri -> {
             requests.add(uri);
-            return uri.getPath().endsWith("filter.php")
-                    ? "{\"meals\":[{\"idMeal\":\"52771\",\"strMeal\":\"Pasta\"}]}" : FULL;
+            return FILTERED;
         });
 
-        Recipe recipe = dao.searchByIngredient("chicken breast").get(0);
+        List<RecipeSearchResult> results = dao.searchByIngredient(" chicken  breast ");
 
+        assertEquals(1, requests.size());
         assertTrue(requests.get(0).toString().endsWith("filter.php?i=chicken_breast"));
-        assertTrue(requests.get(1).toString().endsWith("lookup.php?i=52771"));
-        assertEquals("Cook", recipe.getInstruction());
-        assertEquals(2, recipe.getIngredients().size());
+        assertEquals(2, results.size());
+        assertEquals("meal:52771", results.get(0).getId());
+        assertEquals("Pasta", results.get(0).getName());
+        assertEquals("meal:52772", results.get(1).getId());
+        assertEquals(URI.create("https://example.com/b.jpg"), results.get(1).getThumbnail());
     }
 
     @Test
-    void noResultsAndOptionalFieldsAreHandled() throws IOException {
+    void noResultsAndMissingThumbnailAreHandled() throws IOException {
         MealDbRecipeDataAccessObject empty = new MealDbRecipeDataAccessObject(uri -> "{\"meals\":null}");
         assertTrue(empty.searchByName("unknown").isEmpty());
         assertTrue(empty.searchByIngredient("unknown").isEmpty());
 
-        MealDbRecipeDataAccessObject missing = new MealDbRecipeDataAccessObject(uri ->
-                "{\"meals\":[{\"idMeal\":\"1\",\"strMeal\":\"Soup\",\"strMealThumb\":null,"
-                        + "\"strInstructions\":null,\"strIngredient1\":null,\"strMeasure1\":null}]}");
-        Recipe recipe = missing.searchByName("soup").get(0);
-        assertNull(recipe.getThumbnail());
-        assertNull(recipe.getArea());
-        assertTrue(recipe.getIngredients().isEmpty());
+        MealDbRecipeDataAccessObject noPicture = new MealDbRecipeDataAccessObject(uri ->
+                "{\"meals\":[{\"idMeal\":\"1\",\"strMeal\":\"Soup\",\"strMealThumb\":null},"
+                        + "{\"idMeal\":\"2\",\"strMeal\":\"Bread\",\"strMealThumb\":\" \"},"
+                        + "{\"idMeal\":\"3\",\"strMeal\":\"Rice\"}]}");
+        for (RecipeSearchResult result : noPicture.searchByName("soup")) {
+            assertNull(result.getThumbnail());
+        }
     }
 
     @Test
-    void failureToLoadOneDetailDoesNotReturnPartialResults() {
-        MealDbRecipeDataAccessObject dao = new MealDbRecipeDataAccessObject(uri ->
-                uri.getPath().endsWith("filter.php")
-                        ? "{\"meals\":[{\"idMeal\":\"52771\"},{\"idMeal\":\"12345\"}]}"
-                        : uri.getQuery().equals("i=52771") ? FULL : "{\"meals\":null}");
-        assertThrows(IOException.class, () -> dao.searchByIngredient("garlic"));
+    void resultWithoutIdOrNameIsReportedAsFailure() {
+        MealDbRecipeDataAccessObject noId = new MealDbRecipeDataAccessObject(uri ->
+                "{\"meals\":[{\"strMeal\":\"Soup\"}]}");
+        assertThrows(IOException.class, () -> noId.searchByIngredient("garlic"));
+
+        MealDbRecipeDataAccessObject blankName = new MealDbRecipeDataAccessObject(uri ->
+                "{\"meals\":[{\"idMeal\":\"1\",\"strMeal\":\" \"}]}");
+        assertThrows(IOException.class, () -> blankName.searchByName("soup"));
     }
 
     @Test
@@ -93,14 +97,14 @@ class MealDbRecipeDataAccessObjectTest {
 
     @Test
     void malformedResponseIsReportedAsFailure() {
-        MealDbRecipeDataAccessObject dao = new MealDbRecipeDataAccessObject(uri -> "not json");
-        assertThrows(IOException.class, () -> dao.searchByName("soup"));
-    }
+        MealDbRecipeDataAccessObject notJson = new MealDbRecipeDataAccessObject(uri -> "not json");
+        assertThrows(IOException.class, () -> notJson.searchByName("soup"));
 
-    @Test
-    void partialRecipeCannotBeMistakenForACompleteSnapshot() {
-        MealDbRecipeDataAccessObject dao = new MealDbRecipeDataAccessObject(uri ->
-                "{\"meals\":[{\"idMeal\":\"1\",\"strMeal\":\"Soup\"}]}");
-        assertThrows(IOException.class, () -> dao.searchByName("soup"));
+        MealDbRecipeDataAccessObject noMeals = new MealDbRecipeDataAccessObject(uri -> "{}");
+        assertThrows(IOException.class, () -> noMeals.searchByName("soup"));
+
+        MealDbRecipeDataAccessObject badThumbnail = new MealDbRecipeDataAccessObject(uri ->
+                "{\"meals\":[{\"idMeal\":\"1\",\"strMeal\":\"Soup\",\"strMealThumb\":\"bad uri\"}]}");
+        assertThrows(IOException.class, () -> badThumbnail.searchByName("soup"));
     }
 }

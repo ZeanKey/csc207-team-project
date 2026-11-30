@@ -1,6 +1,5 @@
 package use_case.search_recipes;
 
-import entity.Recipe;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -31,7 +30,7 @@ public final class SearchRecipesInteractor implements SearchRecipesInputBoundary
      * Invalid input and data access failures are presented as errors.
      *
      * @param inputData the search request, or null for an invalid request
-     * @throws NullPointerException if the data source returns a null list or a null recipe
+     * @throws NullPointerException if the data source returns a null list or a null result
      */
     @Override
     public void execute(SearchRecipesInputData inputData) {
@@ -44,9 +43,9 @@ public final class SearchRecipesInteractor implements SearchRecipesInputBoundary
             return;
         }
         String keyword = inputData.getKeyword().strip();
-        final List<Recipe> recipes;
+        final List<RecipeSearchResult> matches;
         try {
-            recipes = inputData.getSearchType() == RecipeSearchType.NAME
+            matches = inputData.getSearchType() == RecipeSearchType.NAME
                     ? dataAccess.searchByName(keyword) : dataAccess.searchByIngredient(keyword);
         }
         catch (IOException exception) {
@@ -54,9 +53,9 @@ public final class SearchRecipesInteractor implements SearchRecipesInputBoundary
             return;
         }
         final List<RecipeSummaryOutputData> results = new ArrayList<>();
-        for (Recipe recipe : recipes) {
+        for (RecipeSearchResult match : matches) {
             results.add(new RecipeSummaryOutputData(
-                    recipe.getId(), recipe.getName(), recipe.getThumbnail()));
+                    match.getId(), match.getName(), match.getThumbnail()));
         }
         presenter.prepareSuccessView(new SearchRecipesOutputData(results));
     }

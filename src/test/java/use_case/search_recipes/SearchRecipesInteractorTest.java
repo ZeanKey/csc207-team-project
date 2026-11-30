@@ -1,6 +1,5 @@
 package use_case.search_recipes;
 
-import entity.Recipe;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -20,8 +19,8 @@ class SearchRecipesInteractorTest {
     void searchesByNameAndPresentsASummaryOfEachRecipe() {
         URI picture = URI.create("https://img/soup.jpg");
         dao.results = List.of(
-                new Recipe("meal:1", "Soup", "Starter", "French", "Boil.", picture, List.of()),
-                new Recipe("meal:2", "Bread", null, null, null, null, List.of()));
+                new RecipeSearchResult("meal:1", "Soup", picture),
+                new RecipeSearchResult("meal:2", "Bread", null));
 
         interactor.execute(new SearchRecipesInputData("  Soup  ", RecipeSearchType.NAME));
 
@@ -85,10 +84,10 @@ class SearchRecipesInteractorTest {
     private static final class FakeDao implements SearchRecipesDataAccessInterface {
         private String request;
         private boolean fail;
-        private List<Recipe> results = List.of();
+        private List<RecipeSearchResult> results = List.of();
 
         @Override
-        public List<Recipe> searchByName(String keyword) throws IOException {
+        public List<RecipeSearchResult> searchByName(String keyword) throws IOException {
             request = "name:" + keyword;
             if (fail) {
                 throw new IOException("unavailable");
@@ -97,7 +96,7 @@ class SearchRecipesInteractorTest {
         }
 
         @Override
-        public List<Recipe> searchByIngredient(String keyword) throws IOException {
+        public List<RecipeSearchResult> searchByIngredient(String keyword) throws IOException {
             request = "ingredient:" + keyword;
             if (fail) {
                 throw new IOException("unavailable");
