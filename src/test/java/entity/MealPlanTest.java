@@ -8,6 +8,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -84,5 +85,25 @@ class MealPlanTest {
         assertThrows(IllegalArgumentException.class, () -> plan.remove(null));
         plan.remove(empty);
         assertTrue(plan.getMeals().isEmpty());
+    }
+
+    @Test
+    void plansWithTheSameWeekAndMealsAreEqual() {
+        MealSlot slot = new MealSlot(DayOfWeek.MONDAY, MealType.DINNER);
+        MealPlan plan = new MealPlan(monday);
+        plan.assign(slot, new PlannedMeal("1", "Pasta", List.of()));
+        MealPlan same = new MealPlan(monday);
+        same.assign(slot, new PlannedMeal("1", "Pasta", List.of()));
+
+        assertEquals(plan, plan);
+        assertEquals(plan, same);
+        assertEquals(plan.hashCode(), same.hashCode());
+        assertNotEquals(plan, null);
+        assertNotEquals(plan, "plan");
+
+        same.getMeals().get(slot).markCooked();
+        assertNotEquals(plan, same);
+        assertNotEquals(plan, new MealPlan(monday));
+        assertNotEquals(new MealPlan(monday), new MealPlan(monday.plusWeeks(1)));
     }
 }
