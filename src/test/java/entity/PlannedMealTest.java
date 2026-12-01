@@ -137,4 +137,25 @@ class PlannedMealTest {
         cooked.markCooked();
         assertNotEquals(meal, cooked);
     }
+
+    @Test
+    void restoreRebuildsASavedMealIncludingCooked() {
+        List<RecipeIngredient> garlic = List.of(ingredient("Garlic", "1 clove"));
+
+        PlannedMeal cooked = PlannedMeal.restore("meal:1", "Pasta", "Vegetarian", "Italian",
+                "Boil.", PICTURE, garlic, true);
+        PlannedMeal uncooked = PlannedMeal.restore("meal:1", "Pasta", null, null, null, null,
+                garlic, false);
+
+        assertTrue(cooked.isCooked());
+        assertEquals("Boil.", cooked.getInstructions());
+        PlannedMeal expected = fullMeal();
+        expected.markCooked();
+        assertEquals(expected, cooked);
+        assertFalse(uncooked.isCooked());
+        assertNull(uncooked.getThumbnail());
+        assertThrows(IllegalStateException.class, cooked::markCooked);
+        assertThrows(IllegalArgumentException.class,
+                () -> PlannedMeal.restore(null, "Pasta", null, null, null, null, garlic, false));
+    }
 }

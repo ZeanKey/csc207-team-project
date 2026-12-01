@@ -42,8 +42,9 @@ public class PlannedMeal {
 
     /**
      * Creates a planned meal that has not been cooked yet. Use
-     * {@link #fromRecipe(Recipe)} to plan a recipe; this constructor is for
-     * restoring a saved snapshot.
+     * {@link #fromRecipe(Recipe)} to plan a recipe and
+     * {@link #restore(String, String, String, String, String, URI, List, boolean)}
+     * to rebuild a saved one.
      *
      * @param recipeId the recipe id
      * @param recipeName the recipe name
@@ -90,6 +91,32 @@ public class PlannedMeal {
     }
 
     /**
+     * Rebuilds a planned meal exactly as it was saved, including whether it
+     * has been cooked (static factory method). Data access objects use this
+     * when loading meal plans, so they never need to call
+     * {@link #markCooked()} themselves.
+     *
+     * @param recipeId the recipe id
+     * @param recipeName the recipe name
+     * @param category the recipe category, or null if unavailable
+     * @param area the recipe area, or null if unavailable
+     * @param instructions the preparation instructions, or null if unavailable
+     * @param thumbnail the picture location, or null if unavailable
+     * @param ingredients the saved ingredients
+     * @param cooked whether the meal had been cooked
+     * @return the restored meal
+     * @throws IllegalArgumentException if recipeId, recipeName or ingredients is null
+     */
+    public static PlannedMeal restore(String recipeId, String recipeName, String category,
+                                      String area, String instructions, URI thumbnail,
+                                      List<RecipeIngredient> ingredients, boolean cooked) {
+        final PlannedMeal meal = new PlannedMeal(recipeId, recipeName, category, area,
+                instructions, thumbnail, ingredients);
+        meal.cooked = cooked;
+        return meal;
+    }
+
+    /**
      * Returns an independent copy of this meal with every field, including
      * the cooked flag (Prototype). Callers never need to rebuild a planned
      * meal from its getters, so a new field cannot be lost in a copy.
@@ -97,10 +124,8 @@ public class PlannedMeal {
      * @return a copy equal to this meal
      */
     public PlannedMeal copy() {
-        final PlannedMeal copy = new PlannedMeal(recipeId, recipeName, category, area,
-                instructions, thumbnail, ingredients);
-        copy.cooked = cooked;
-        return copy;
+        return restore(recipeId, recipeName, category, area, instructions, thumbnail,
+                ingredients, cooked);
     }
 
     /**
