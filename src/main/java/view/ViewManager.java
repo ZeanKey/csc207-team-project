@@ -4,6 +4,7 @@ import interface_adapter.ViewManagerModel;
 
 import javax.swing.JComponent;
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 import java.awt.CardLayout;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
@@ -18,6 +19,11 @@ import java.util.Map;
  * becomes visible, no matter who switched to it. Pages pass their own method,
  * for example {@code addView(name, page, page::onShown)}, so no page has to
  * change or implement a shared interface.</p>
+ *
+ * <p>A presenter may switch pages from a background thread (for example after
+ * loading data from the network), so the switch always runs on Swing's event
+ * dispatch thread: right away if already there, otherwise as soon as
+ * possible.</p>
  */
 public class ViewManager implements PropertyChangeListener {
 
@@ -52,7 +58,8 @@ public class ViewManager implements PropertyChangeListener {
     }
 
     /**
-     * Shows the page named in the event, then runs its "on shown" action.
+     * Shows the page named in the event, then runs its "on shown" action, on
+     * Swing's event dispatch thread.
      *
      * @param event the change fired by ViewManagerModel
      */
@@ -62,6 +69,15 @@ public class ViewManager implements PropertyChangeListener {
             return;
         }
         final String viewName = (String) event.getNewValue();
+        if (SwingUtilities.isEventDispatchThread()) {
+            show(viewName);
+        }
+        else {
+            SwingUtilities.invokeLater(() -> show(viewName));
+        }
+    }
+
+    private void show(String viewName) {
         cardLayout.show(cardPanel, viewName);
         final Runnable onShown = onShownActions.get(viewName);
         if (onShown != null) {

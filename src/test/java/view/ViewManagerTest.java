@@ -5,7 +5,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 import java.awt.CardLayout;
+import java.lang.reflect.InvocationTargetException;
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -23,13 +27,17 @@ class ViewManagerTest {
     private final JPanel firstPage = new JPanel();
     private final JPanel secondPage = new JPanel();
     private int secondPageShownCount;
+    private final List<Boolean> shownOnSwingThread = new ArrayList<>();
 
     @BeforeEach
     void setUp() {
         final ViewManager viewManager =
                 new ViewManager(cardPanel, cardLayout, viewManagerModel);
         viewManager.addView("first", firstPage, () -> { });
-        viewManager.addView("second", secondPage, () -> secondPageShownCount++);
+        viewManager.addView("second", secondPage, () -> {
+            secondPageShownCount++;
+            shownOnSwingThread.add(SwingUtilities.isEventDispatchThread());
+        });
     }
 
     @Test
@@ -50,8 +58,36 @@ class ViewManagerTest {
         assertEquals(2, secondPageShownCount);
     }
 
+    @Test
+    void switchFromAnotherThreadRunsOnTheSwingThread() {
+        show("second");
+
+        assertEquals(List.of(true), shownOnSwingThread);
+    }
+
+    @Test
+    void switchOnTheSwingThreadHappensRightAway() throws InterruptedException, InvocationTargetException {
+        SwingUtilities.invokeAndWait(() -> {
+            viewManagerModel.setState("second");
+            viewManagerModel.firePropertyChanged();
+            assertTrue(secondPage.isVisible());
+        });
+
+        assertEquals(List.of(true), shownOnSwingThread);
+    }
+
+    /**
+     * Switches pages from the test thread, like a presenter on a background
+     * thread, then waits until the Swing thread has handled it.
+     */
     private void show(String viewName) {
         viewManagerModel.setState(viewName);
         viewManagerModel.firePropertyChanged();
+        try {
+            SwingUtilities.invokeAndWait(() -> { });
+        }
+        catch (InterruptedException | InvocationTargetException exception) {
+            throw new AssertionError(exception);
+        }
     }
 }
