@@ -4,8 +4,10 @@ import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.event.ActionEvent;
 import java.util.List;
 
+import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -32,6 +34,7 @@ public final class PantryView extends JPanel {
     private final LoadPantryController loadController;
     private final PantryTableModel tableModel = new PantryTableModel();
     private final JLabel statusLabel = new JLabel(" ");
+    private final JButton addButton = new JButton();
 
     /**
      * Creates a read-only fridge page.
@@ -66,8 +69,12 @@ public final class PantryView extends JPanel {
         heading.setFont(heading.getFont().deriveFont(Font.BOLD, 18f));
         heading.setLabelFor(table);
 
+        addButton.setVisible(false);
+        final JPanel titleArea = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        titleArea.add(heading);
+        titleArea.add(addButton);
         final JPanel header = new JPanel(new BorderLayout());
-        header.add(heading, BorderLayout.WEST);
+        header.add(titleArea, BorderLayout.WEST);
         if (updateController != null) {
             header.add(createStockControls(table, updateController), BorderLayout.EAST);
         }
@@ -77,6 +84,21 @@ public final class PantryView extends JPanel {
 
         viewModel.addListener(this::refreshRows);
         refreshRows();
+    }
+
+    /**
+     * Adds the action for opening the ingredient chooser.
+     *
+     * @param action the action that opens the add dialog
+     */
+    public void enableAdding(Runnable action) {
+        addButton.setAction(new AbstractAction("Add") {
+            @Override
+            public void actionPerformed(ActionEvent event) {
+                action.run();
+            }
+        });
+        addButton.setVisible(true);
     }
 
     /**
