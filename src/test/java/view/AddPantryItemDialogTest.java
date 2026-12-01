@@ -106,8 +106,10 @@ class AddPantryItemDialogTest {
 
     private static AddPantryItemDialog buildDialog(
             FilePantryDataAccessObject dao, AddPantryItemViewModel model) {
+        final IngredientName known = IngredientName.fromRawName("Milk");
         final AddPantryItemController controller = new AddPantryItemController(
-                new AddPantryItemInteractor(dao, new AddPantryItemPresenter(model), CLOCK));
+                new AddPantryItemInteractor(dao, known::equals,
+                        new AddPantryItemPresenter(model), CLOCK));
         return new AddPantryItemDialog(controller, model,
                 query -> "mil".equals(query) ? List.of("Milk") : List.of());
     }

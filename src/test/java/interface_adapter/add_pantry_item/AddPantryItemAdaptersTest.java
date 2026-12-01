@@ -31,8 +31,10 @@ class AddPantryItemAdaptersTest {
         final AddPantryItemViewModel model = new AddPantryItemViewModel();
         final List<AddPantryItemViewModel.State> outcomes = new ArrayList<>();
         model.addListener(() -> outcomes.add(model.getState()));
+        final IngredientName known = IngredientName.fromRawName("Fresh Milk");
         final AddPantryItemController controller = new AddPantryItemController(
-                new AddPantryItemInteractor(dao, new AddPantryItemPresenter(model), CLOCK));
+                new AddPantryItemInteractor(dao, known::equals,
+                        new AddPantryItemPresenter(model), CLOCK));
         final LocalDate today = LocalDate.now(CLOCK);
         final LocalDate expiry = today.plusDays(2);
 
