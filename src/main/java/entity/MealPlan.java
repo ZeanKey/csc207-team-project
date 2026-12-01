@@ -1,11 +1,13 @@
 package entity;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * A weekly meal plan keyed by meal slots. The week always starts on Monday.
@@ -19,10 +21,14 @@ public class MealPlan {
      * Creates an empty meal plan for the given week.
      *
      * @param weekStart the Monday that starts the week
+     * @throws IllegalArgumentException if weekStart is null or not a Monday
      */
     public MealPlan(LocalDate weekStart) {
         if (weekStart == null) {
             throw new IllegalArgumentException("Week start cannot be null");
+        }
+        if (weekStart.getDayOfWeek() != DayOfWeek.MONDAY) {
+            throw new IllegalArgumentException("Week start must be a Monday");
         }
         this.weekStart = weekStart;
     }
@@ -65,8 +71,12 @@ public class MealPlan {
      * Removes the meal in the given slot.
      *
      * @param slot the slot to clear
+     * @throws IllegalArgumentException if slot is null
      */
     public void remove(MealSlot slot) {
+        if (slot == null) {
+            throw new IllegalArgumentException("Slot cannot be null");
+        }
         meals.remove(slot);
     }
 
@@ -108,5 +118,34 @@ public class MealPlan {
             }
         }
         return result;
+    }
+
+    /**
+     * Compares the week and the meal in each slot. Meal plans are mutable, so
+     * they must not be used as set elements or map keys.
+     *
+     * @param other the object to compare with
+     * @return true if other is a plan for the same week with equal meals in the same slots
+     */
+    @Override
+    public boolean equals(Object other) {
+        if (this == other) {
+            return true;
+        }
+        if (!(other instanceof MealPlan)) {
+            return false;
+        }
+        final MealPlan that = (MealPlan) other;
+        return weekStart.equals(that.weekStart) && meals.equals(that.meals);
+    }
+
+    /**
+     * Returns a hash code consistent with {@link #equals(Object)}.
+     *
+     * @return the hash code
+     */
+    @Override
+    public int hashCode() {
+        return Objects.hash(weekStart, meals);
     }
 }

@@ -2,6 +2,7 @@ package entity;
 
 import java.util.HashSet;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
@@ -70,6 +71,39 @@ class IngredientNameTest {
         }
         finally {
             Locale.setDefault(previousLocale);
+        }
+    }
+
+    @Test
+    void aliasesOfTheSameIngredientAreEqualTest() {
+        IngredientName plural = IngredientName.fromRawName("Tomatoes");
+        IngredientName singular = IngredientName.fromRawName("tomato");
+
+        assertEquals(singular, plural);
+        assertEquals(singular.hashCode(), plural.hashCode());
+        assertEquals("tomato", plural.getKey());
+        assertEquals("Tomatoes", plural.getDisplayName());
+        assertEquals(IngredientName.fromRawName("Canned Tomatoes"),
+                IngredientName.fromRawName("Tinned_Tomatos"));
+    }
+
+    @Test
+    void relatedIngredientsAreNotMergedTest() {
+        assertNotEquals(IngredientName.fromRawName("Tomato"),
+                IngredientName.fromRawName("Chopped Tomatoes"));
+        assertNotEquals(IngredientName.fromRawName("Chicken"),
+                IngredientName.fromRawName("Chicken Breasts"));
+        assertNotEquals(IngredientName.fromRawName("Tomato"), "tomato");
+    }
+
+    @Test
+    void aliasTableIsNormalizedAndHasNoChainsTest() {
+        for (Map.Entry<String, String> alias : IngredientName.aliases().entrySet()) {
+            assertEquals(alias.getKey(), alias.getKey().trim().toLowerCase(Locale.ROOT));
+            assertFalse(IngredientName.aliases().containsKey(alias.getValue()),
+                    alias.getValue() + " is both a canonical name and an alias");
+            assertEquals(alias.getValue(), IngredientName.fromRawName(alias.getValue()).getKey());
+            assertEquals(alias.getValue(), IngredientName.fromRawName(alias.getKey()).getKey());
         }
     }
 }

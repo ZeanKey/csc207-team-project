@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.Set;
 
 import entity.IngredientName;
 import entity.Pantry;
@@ -20,13 +21,18 @@ class AddPantryItemInteractorTest {
     private static final LocalDate TODAY = LocalDate.of(2026, 11, 23);
     private static final Clock FIXED_CLOCK = Clock.fixed(
             Instant.parse("2026-11-23T12:00:00Z"), ZoneOffset.UTC);
+    private static final Set<IngredientName> KNOWN_INGREDIENTS = Set.of(
+            IngredientName.fromRawName("Fresh Milk"),
+            IngredientName.fromRawName("Garlic"),
+            IngredientName.fromRawName("Bread"),
+            IngredientName.fromRawName("Milk"),
+            IngredientName.fromRawName("Spring Onions"));
 
     @Test
     void addsItemWithEnoughStockAndSaves() {
         final InMemoryDataAccess dataAccess = new InMemoryDataAccess(new Pantry());
         final FakePresenter presenter = new FakePresenter();
-        final AddPantryItemInteractor interactor =
-                new AddPantryItemInteractor(dataAccess, presenter, FIXED_CLOCK);
+        final AddPantryItemInteractor interactor = interactor(dataAccess, presenter);
 
         interactor.execute(new AddPantryItemInputData("Fresh Milk", TODAY.plusDays(5)));
 
@@ -47,8 +53,7 @@ class AddPantryItemInteractorTest {
     void addsItemWithoutExpiryDate() {
         final InMemoryDataAccess dataAccess = new InMemoryDataAccess(new Pantry());
         final FakePresenter presenter = new FakePresenter();
-        final AddPantryItemInteractor interactor =
-                new AddPantryItemInteractor(dataAccess, presenter, FIXED_CLOCK);
+        final AddPantryItemInteractor interactor = interactor(dataAccess, presenter);
 
         interactor.execute(new AddPantryItemInputData("Garlic", null));
 
@@ -61,8 +66,7 @@ class AddPantryItemInteractorTest {
     void acceptsExpiryDateToday() {
         final InMemoryDataAccess dataAccess = new InMemoryDataAccess(new Pantry());
         final FakePresenter presenter = new FakePresenter();
-        final AddPantryItemInteractor interactor =
-                new AddPantryItemInteractor(dataAccess, presenter, FIXED_CLOCK);
+        final AddPantryItemInteractor interactor = interactor(dataAccess, presenter);
 
         interactor.execute(new AddPantryItemInputData("Bread", TODAY));
 
@@ -77,8 +81,7 @@ class AddPantryItemInteractorTest {
                 IngredientName.fromRawName("Garlic"), null, StockLevel.ENOUGH));
         final InMemoryDataAccess dataAccess = new InMemoryDataAccess(pantry);
         final FakePresenter presenter = new FakePresenter();
-        final AddPantryItemInteractor interactor =
-                new AddPantryItemInteractor(dataAccess, presenter, FIXED_CLOCK);
+        final AddPantryItemInteractor interactor = interactor(dataAccess, presenter);
 
         interactor.execute(new AddPantryItemInputData(" garlic ", TODAY.plusDays(2)));
 
@@ -92,8 +95,7 @@ class AddPantryItemInteractorTest {
     void rejectsPastExpiryDateWithoutLoadingOrSaving() {
         final InMemoryDataAccess dataAccess = new InMemoryDataAccess(new Pantry());
         final FakePresenter presenter = new FakePresenter();
-        final AddPantryItemInteractor interactor =
-                new AddPantryItemInteractor(dataAccess, presenter, FIXED_CLOCK);
+        final AddPantryItemInteractor interactor = interactor(dataAccess, presenter);
 
         interactor.execute(new AddPantryItemInputData("Milk", TODAY.minusDays(1)));
 
@@ -108,8 +110,7 @@ class AddPantryItemInteractorTest {
     void rejectsBlankNameWithoutSaving() {
         final InMemoryDataAccess dataAccess = new InMemoryDataAccess(new Pantry());
         final FakePresenter presenter = new FakePresenter();
-        final AddPantryItemInteractor interactor =
-                new AddPantryItemInteractor(dataAccess, presenter, FIXED_CLOCK);
+        final AddPantryItemInteractor interactor = interactor(dataAccess, presenter);
 
         interactor.execute(new AddPantryItemInputData("   ", null));
 
@@ -122,14 +123,50 @@ class AddPantryItemInteractorTest {
     void rejectsNullInputWithoutSaving() {
         final InMemoryDataAccess dataAccess = new InMemoryDataAccess(new Pantry());
         final FakePresenter presenter = new FakePresenter();
-        final AddPantryItemInteractor interactor =
-                new AddPantryItemInteractor(dataAccess, presenter, FIXED_CLOCK);
+        final AddPantryItemInteractor interactor = interactor(dataAccess, presenter);
 
         interactor.execute(null);
 
         assertTrue(presenter.outputData.isUseCaseFailed());
         assertEquals("Ingredient name is required.", presenter.outputData.getMessage());
         assertEquals(0, dataAccess.saveCount);
+    }
+
+    @Test
+    void acceptsNormalizedNamesAndKnownAliases() {
+        final InMemoryDataAccess dataAccess = new InMemoryDataAccess(new Pantry());
+        final FakePresenter presenter = new FakePresenter();
+        final AddPantryItemInteractor interactor = interactor(dataAccess, presenter);
+
+        interactor.execute(new AddPantryItemInputData("  FRESH_milk ", null));
+        assertFalse(presenter.outputData.isUseCaseFailed());
+        interactor.execute(new AddPantryItemInputData(" SCALLIONS ", null));
+        assertFalse(presenter.outputData.isUseCaseFailed());
+
+        assertTrue(dataAccess.pantry.find(IngredientName.fromRawName("Fresh Milk")).isPresent());
+        assertTrue(dataAccess.pantry.find(IngredientName.fromRawName("Spring Onions")).isPresent());
+        assertEquals(2, dataAccess.saveCount);
+    }
+
+    @Test
+    void rejectsUnknownIngredientBeforeReadingOrSavingThePantry() {
+        final InMemoryDataAccess dataAccess = new InMemoryDataAccess(new Pantry());
+        final FakePresenter presenter = new FakePresenter();
+        final AddPantryItemInteractor interactor = interactor(dataAccess, presenter);
+
+        interactor.execute(new AddPantryItemInputData("Unknown Ingredient", null));
+
+        assertTrue(presenter.outputData.isUseCaseFailed());
+        assertEquals("Unknown ingredient. Choose from the suggestions.",
+                presenter.outputData.getMessage());
+        assertEquals(0, dataAccess.loadCount);
+        assertEquals(0, dataAccess.saveCount);
+    }
+
+    private static AddPantryItemInteractor interactor(
+            InMemoryDataAccess dataAccess, FakePresenter presenter) {
+        return new AddPantryItemInteractor(
+                dataAccess, KNOWN_INGREDIENTS::contains, presenter, FIXED_CLOCK);
     }
 
     private static final class InMemoryDataAccess

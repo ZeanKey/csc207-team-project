@@ -159,8 +159,9 @@ class FilePantryDataAccessObjectTest {
         final FilePantryDataAccessObject dataAccess =
                 new FilePantryDataAccessObject(filePath);
         final AddRecordingPresenter presenter = new AddRecordingPresenter();
+        final IngredientName known = IngredientName.fromRawName("Fresh Milk");
         final AddPantryItemInteractor interactor =
-                new AddPantryItemInteractor(dataAccess, presenter, FIXED_CLOCK);
+                new AddPantryItemInteractor(dataAccess, known::equals, presenter, FIXED_CLOCK);
         final LocalDate expiryDate = LocalDate.of(2026, 11, 30);
 
         interactor.execute(new AddPantryItemInputData("Fresh Milk", expiryDate));

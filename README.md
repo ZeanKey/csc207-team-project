@@ -157,6 +157,7 @@ Each use case below is led by one member. A lead owns every View listed under th
 - Alternative flows:
   - There are no uncooked meals this week: the system says so and suggests the Meal Plan page.
   - The meal was already marked as cooked (e.g. the list was out of date): the system says so and refreshes the list.
+  - If cooking was already recorded for that week and slot, the user can move the replacement meal to another slot.
   - The user presses "Cancel": nothing changes.
 
 **5b. View cooking history**
@@ -181,7 +182,7 @@ Each use case below is led by one member. A lead owns every View listed under th
 | Yilin Hou | 2a View, 2b Add, 2c Update/remove fridge items; ingredient name catalog | Filter by expiring soon |
 | Shuyin Hu | 3a View week and a planned meal, 3b Remove/move | Switch to previous/next week; copy last week |
 | Shaoheng Fan | 4a Generate, 4b Tick off | Bought items go straight into the fridge; export as text |
-| TBD | 5a Cook a planned meal, 5b History | 5c Stats; undo a completion |
+| Jesse Zeng | 5a Cook a planned meal, 5b History | 5c Stats; undo a completion |
 
 Use cases 1 and 2 don't depend on any other use case, so they are the first end-to-end prototype for Milestone 2.
 
@@ -197,7 +198,7 @@ Each lead splits their use case into small Interactors, one per user action. Eac
 | 2 Fridge | `LoadPantry`, `AddPantryItem`, `UpdateStockLevel`, `RemovePantryItem`, `LoadIngredientCatalog` | fridge → `FilePantryDataAccessObject`; catalog → `MealDbIngredientCatalogDataAccessObject` |
 | 3 Meal Plan | `LoadMealPlan`, `RemovePlannedMeal`, `MovePlannedMeal` | meal plan → `FileMealPlanDataAccessObject` |
 | 4 Shopping | `LoadShoppingList`, `GenerateShoppingList`, `ToggleBought` | shopping list → `FileShoppingListDataAccessObject`; meal plan, fridge (read only) |
-| 5 Cooking | `LoadUncookedMeals`, `PrepareChecklist`, `CompleteMeal`, `LoadCookingHistory` | meal plan, fridge → their DAOs; history → `FileCookingLogDataAccessObject` |
+| 5 Cooking | `LoadUncookedMeals`, `PrepareChecklist`, `CompleteMeal`, `LoadCookingHistory` | `SharedCookingDataAccessObject` uses the shared meal plan and fridge DAOs plus `FileCookingLogDataAccessObject` |
 
 ---
 
@@ -306,13 +307,13 @@ A read-only snapshot of a recipe. The data source supplies an ID intended to rem
 **How it is used in the program:**
 - Only two places call the API: the recipe data access object (use case 1) and the ingredient catalog loader (use case 2). Everything else reads local files.
 - We use the free test key `1`. Filtering by several ingredients at once is a paid feature, so we don't use it.
-- Results are cached in local files, so recipes we've seen still load without internet (useful for the demo).
+- Recipe caching is planned; the current recipe search requires an internet connection.
 
 | Endpoint | Purpose | Used by |
 |---|---|---|
 | `search.php?s=<name>` | Search by recipe name; returns full recipes | 1a |
-| `filter.php?i=<ingredient>` | Search by one ingredient; returns **only** id, name, picture | 1a |
-| `lookup.php?i=<id>` | Full recipe by id | 1b |
+| `filter.php?i=<ingredient>` | Search by one ingredient; returns partial recipe data | 1a |
+| `lookup.php?i=<id>` | Full recipe by id | 1a (to complete ingredient results), 1b |
 | `list.php?i=list` | All known ingredient names | 2b (catalog) |
 | `random.php` | One random recipe | 1 (extension) |
 
@@ -396,6 +397,8 @@ Following ca-login, each use case declares the small data access interface it ne
 | Shopping list | `data/shopping_list.json` | 4 | 4 |
 | Cooking history | `data/cooking_log.json` | 5 | 5a |
 
+`AppBuilder` gives `CookingScreens` the same plan and fridge DAOs used by the other screens and a `FileCookingLogDataAccessObject`. Opening Cook reloads the pending meals. Confirm saves the plan, then the fridge, then appends history. If a save fails, Cooking restores the attempted plan and fridge writes and reports whether recovery succeeded. The history file is replaced atomically. Recovery runs while the app is open and cannot undo a process exit mid-save.
+
 JSON is read and written with `org.json`, and HTTP calls use OkHttp, the same libraries as ca-login.
 
 **Shared foundation that must be merged into `main` before anyone starts their use case:**
@@ -426,6 +429,16 @@ TODO
 3. Run `app.Main`.
 
 The first run downloads the ingredient list from TheMealDB, so an internet connection is needed once. (To be finalized.)
+
+### Cook and History (5a and 5b)
+
+In `app.Main`, open **Cook** to work with the same weekly plan and fridge as the other pages. The shared app saves cooking history in `data/cooking_log.json`.
+
+1. For a standalone demo in IntelliJ, run `app.CookingDemo`.
+2. Select a meal and click **I cooked this**. Pick an outcome for each ingredient in the fridge and click **Confirm**. The meal disappears from the pending list.
+3. Click **History** to see the saved meal. Restart the demo to verify that the meal is still in history and stays off the pending list.
+
+The standalone demo starts with sample meals and saves the fridge, plan, and history in `target/demo-data/cooking-demo.json`. Restarting the demo keeps the save, and `mvn clean` clears it along with the rest of `target/`. Pass a different file path as the first program argument to keep a save outside `target/`.
 
 ---
 
