@@ -106,4 +106,26 @@ class IngredientNameTest {
             assertEquals(alias.getValue(), IngredientName.fromRawName(alias.getKey()).getKey());
         }
     }
+
+    @Test
+    void isValidMatchesWhatFromRawNameAcceptsTest() {
+        assertTrue(IngredientName.isValid("Chicken Breast"));
+        assertTrue(IngredientName.isValid("  garlic_ "));
+        assertFalse(IngredientName.isValid(null));
+        assertFalse(IngredientName.isValid(""));
+        assertFalse(IngredientName.isValid(" \t\n "));
+        assertFalse(IngredientName.isValid(" _ _ "));
+
+        for (String raw : new String[] {"Chicken Breast", "  garlic_ ", "", " _ _ "}) {
+            boolean accepted;
+            try {
+                IngredientName.fromRawName(raw);
+                accepted = true;
+            }
+            catch (IllegalArgumentException exception) {
+                accepted = false;
+            }
+            assertEquals(accepted, IngredientName.isValid(raw), raw);
+        }
+    }
 }

@@ -47,10 +47,24 @@ public final class IngredientName {
     }
 
     /**
+     * Returns whether text can be used as an ingredient name, so callers can
+     * check user input without catching an exception. A name is valid when it
+     * is not null and has something other than spaces and underscores.
+     * {@link #fromRawName(String)} accepts exactly the valid names.
+     *
+     * @param rawName the text to check; may be null
+     * @return true if {@link #fromRawName(String)} would accept it
+     */
+    public static boolean isValid(String rawName) {
+        return rawName != null && !normalize(rawName).isEmpty();
+    }
+
+    /**
      * Creates an ingredient name from user- or API-provided text.
      *
      * @param rawName the ingredient name
      * @throws IllegalArgumentException if the name is null or blank
+     * @see #isValid(String)
      */
     public static IngredientName fromRawName(String rawName) throws IllegalArgumentException {
         if (rawName == null) {
