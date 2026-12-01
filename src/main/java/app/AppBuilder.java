@@ -1,5 +1,6 @@
 package app;
 
+import data_access.FileCookingLogDataAccessObject;
 import data_access.FileMealPlanDataAccessObject;
 import data_access.FilePantryDataAccessObject;
 import data_access.FileShoppingListDataAccessObject;
@@ -49,9 +50,7 @@ import view.ViewManager;
 
 import javax.swing.JComponent;
 import javax.swing.JFrame;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.SwingConstants;
 import javax.swing.WindowConstants;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
@@ -63,9 +62,7 @@ import java.time.Clock;
  *
  * <p>Each {@code addXxx} method creates one page, wires it to its
  * controllers, presenters and data access objects, registers it with the
- * ViewManager and adds its button to the navigation bar. Pages that are not
- * on main yet (Cook) are placeholders; their owner replaces the
- * placeholder method with the real wiring.</p>
+ * ViewManager and adds its button to the navigation bar.</p>
  */
 public class AppBuilder {
 
@@ -87,13 +84,14 @@ public class AppBuilder {
             new MealDbRecipeDataAccessObject();
     private final InMemoryRecipeSnapshotDataAccessObject recipeSnapshots =
             new InMemoryRecipeSnapshotDataAccessObject();
+    private final FileCookingLogDataAccessObject cookingLogDataAccess;
 
     private String firstViewName;
 
     /**
      * Creates a builder whose pages read and save their files in the given
      * folder: {@code mealplans.json}, {@code pantry.json} and
-     * {@code shopping_list.json}.
+     * {@code shopping_list.json} and {@code cooking_log.json}.
      *
      * @param dataFolder the folder for the data files, usually {@code data}
      */
@@ -104,6 +102,8 @@ public class AppBuilder {
                 dataFolder.resolve("pantry.json"));
         shoppingListDataAccess = new FileShoppingListDataAccessObject(
                 dataFolder.resolve("shopping_list.json"));
+        cookingLogDataAccess = new FileCookingLogDataAccessObject(
+                dataFolder.resolve("cooking_log.json"));
     }
 
     /**
@@ -210,13 +210,14 @@ public class AppBuilder {
     }
 
     /**
-     * Adds a placeholder for the Cook page (Use Case 5, Jesse).
+     * Adds Cook and its History screen using the app's shared data stores.
      *
      * @return this builder
      */
-    public AppBuilder addCookPlaceholder() {
-        return addPlaceholder("Cook", COOK_VIEW_NAME,
-                "Cook: Jesse adds CookView here (Use Case 5).");
+    public AppBuilder addCookView() {
+        final CookingScreens view = new CookingScreens(mealPlanDataAccess,
+                pantryDataAccess, cookingLogDataAccess, Clock.systemDefaultZone());
+        return addPage("Cook", COOK_VIEW_NAME, view, view::onShown);
     }
 
     /**
@@ -246,14 +247,6 @@ public class AppBuilder {
         application.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
         application.setContentPane(buildMainPanel());
         return application;
-    }
-
-    private AppBuilder addPlaceholder(String label, String viewName,
-                                      String text) {
-        final JPanel placeholder = new JPanel(new BorderLayout());
-        placeholder.add(new JLabel(text, SwingConstants.CENTER),
-                BorderLayout.CENTER);
-        return addPage(label, viewName, placeholder, () -> { });
     }
 
     private AppBuilder addPage(String label, String viewName,
