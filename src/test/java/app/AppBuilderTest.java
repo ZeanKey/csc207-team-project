@@ -12,6 +12,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import view.MealPlanView;
 import view.PantryView;
+import view.RecipeDetailView;
+import view.RecipeSearchView;
 import view.ShoppingListView;
 
 import javax.swing.JButton;
@@ -61,7 +63,7 @@ class AppBuilderTest {
                 .savePantry(pantry);
 
         final JPanel mainPanel = new AppBuilder(dataFolder)
-                .addRecipesPlaceholder()
+                .addRecipesView()
                 .addFridgeView()
                 .addMealPlanView()
                 .addShoppingListView()
@@ -83,6 +85,26 @@ class AppBuilderTest {
         assertInstanceOf(PantryView.class, fridgePage);
         assertTrue(tableContains((Container) fridgePage, "Milk"));
         assertEquals(1, fridgeTable((Container) fridgePage).getRowCount());
+    }
+
+    @Test
+    void recipesIsTheFirstPageAndDetailsHaveNoNavButton() {
+        final JPanel mainPanel = new AppBuilder(dataFolder)
+                .addRecipesView()
+                .addFridgeView()
+                .buildMainPanel();
+
+        assertInstanceOf(RecipeSearchView.class, visiblePage(mainPanel));
+        final Container cardPanel =
+                (Container) part(mainPanel, BorderLayout.CENTER);
+        boolean hasDetailsPage = false;
+        for (Component page : cardPanel.getComponents()) {
+            hasDetailsPage |= page instanceof RecipeDetailView;
+        }
+        assertTrue(hasDetailsPage);
+        final Container navigationBar =
+                (Container) part(mainPanel, BorderLayout.NORTH);
+        assertEquals(2, navigationBar.getComponentCount());
     }
 
     private static Component part(JPanel mainPanel, String position) {
