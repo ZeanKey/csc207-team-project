@@ -12,6 +12,10 @@ public class ToggleBoughtInteractor implements ToggleBoughtInputBoundary {
             "Item is not on the shopping list.";
     private static final String LIST_NOT_FOUND =
             "No shopping list is saved for this week.";
+    private static final String DATA_ERROR =
+            "Could not read or save your data files. "
+                    + "Please check that the files in the data folder "
+                    + "are valid.";
 
     private final ToggleBoughtDataAccessInterface dataAccess;
     private final ToggleBoughtOutputBoundary presenter;
@@ -30,27 +34,33 @@ public class ToggleBoughtInteractor implements ToggleBoughtInputBoundary {
 
     @Override
     public void execute(ToggleBoughtInputData inputData) {
-        ShoppingList list =
-                dataAccess.loadShoppingList(inputData.getWeekStart());
-        if (list == null) {
-            presenter.prepareFailView(new ToggleBoughtOutputData(
-                    null, LIST_NOT_FOUND, true));
-            return;
-        }
-
-        IngredientName name =
-                IngredientName.fromRawName(inputData.getIngredientName());
         try {
-            list.toggleBought(name);
-        }
-        catch (IllegalArgumentException exception) {
-            presenter.prepareFailView(new ToggleBoughtOutputData(
-                    null, ITEM_NOT_FOUND, true));
-            return;
-        }
+            ShoppingList list =
+                    dataAccess.loadShoppingList(inputData.getWeekStart());
+            if (list == null) {
+                presenter.prepareFailView(new ToggleBoughtOutputData(
+                        null, LIST_NOT_FOUND, true));
+                return;
+            }
 
-        dataAccess.saveShoppingList(list);
-        presenter.prepareSuccessView(
-                new ToggleBoughtOutputData(list, "", false));
+            IngredientName name =
+                    IngredientName.fromRawName(inputData.getIngredientName());
+            try {
+                list.toggleBought(name);
+            }
+            catch (IllegalArgumentException exception) {
+                presenter.prepareFailView(new ToggleBoughtOutputData(
+                        null, ITEM_NOT_FOUND, true));
+                return;
+            }
+
+            dataAccess.saveShoppingList(list);
+            presenter.prepareSuccessView(
+                    new ToggleBoughtOutputData(list, "", false));
+        }
+        catch (IllegalStateException exception) {
+            presenter.prepareFailView(new ToggleBoughtOutputData(
+                    null, DATA_ERROR, true));
+        }
     }
 }

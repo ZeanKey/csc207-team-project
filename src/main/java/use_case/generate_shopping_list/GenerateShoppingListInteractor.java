@@ -31,6 +31,10 @@ public class GenerateShoppingListInteractor
             "Nothing planned to shop for.";
     private static final String HAVE_EVERYTHING =
             "You have everything you need.";
+    private static final String DATA_ERROR =
+            "Could not read or save your data files. "
+                    + "Please check that the files in the data folder "
+                    + "are valid.";
 
     private final MealPlanReader mealPlanReader;
     private final PantryReader pantryReader;
@@ -67,56 +71,63 @@ public class GenerateShoppingListInteractor
 
     @Override
     public void execute(GenerateShoppingListInputData inputData) {
-        LocalDate today = LocalDate.now(clock);
-        LocalDate weekStart =
-                today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        try {
+            LocalDate today = LocalDate.now(clock);
+            LocalDate weekStart = today.with(
+                    TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
 
-        MealPlan mealPlan = mealPlanReader.getMealPlan(weekStart);
-        List<PlannedMeal> uncooked =
-                mealPlan == null ? List.of() : mealPlan.uncookedMeals();
-        if (uncooked.isEmpty()) {
-            presenter.prepareFailView(new GenerateShoppingListOutputData(
-                    null, NOTHING_PLANNED, true));
-            return;
-        }
-
-        Map<IngredientName, Set<String>> neededRecipes =
-                collectIngredients(uncooked);
-        Pantry pantry = pantryReader.getPantry();
-        ShoppingList previous =
-                shoppingListDataAccess.loadShoppingList(weekStart);
-
-        List<ShoppingItem> items = new ArrayList<>();
-        for (Map.Entry<IngredientName, Set<String>> entry
-                : neededRecipes.entrySet()) {
-            IngredientName name = entry.getKey();
-            PantryItem pantryItem = pantry.find(name).orElse(null);
-            ShoppingItem.Reason reason = needPolicy.classify(pantryItem, today);
-            if (reason == null) {
-                continue;
+            MealPlan mealPlan = mealPlanReader.getMealPlan(weekStart);
+            List<PlannedMeal> uncooked =
+                    mealPlan == null ? List.of() : mealPlan.uncookedMeals();
+            if (uncooked.isEmpty()) {
+                presenter.prepareFailView(new GenerateShoppingListOutputData(
+                        null, NOTHING_PLANNED, true));
+                return;
             }
-            ShoppingItem item =
-                    new ShoppingItem(name, reason, entry.getValue());
-            if (previous != null) {
-                ShoppingItem oldItem = previous.find(name);
-                if (oldItem != null && oldItem.isBought()) {
-                    item.setBought(true);
+
+            Map<IngredientName, Set<String>> neededRecipes =
+                    collectIngredients(uncooked);
+            Pantry pantry = pantryReader.getPantry();
+            ShoppingList previous =
+                    shoppingListDataAccess.loadShoppingList(weekStart);
+
+            List<ShoppingItem> items = new ArrayList<>();
+            for (Map.Entry<IngredientName, Set<String>> entry
+                    : neededRecipes.entrySet()) {
+                IngredientName name = entry.getKey();
+                PantryItem pantryItem = pantry.find(name).orElse(null);
+                ShoppingItem.Reason reason =
+                        needPolicy.classify(pantryItem, today);
+                if (reason == null) {
+                    continue;
                 }
+                ShoppingItem item =
+                        new ShoppingItem(name, reason, entry.getValue());
+                if (previous != null) {
+                    ShoppingItem oldItem = previous.find(name);
+                    if (oldItem != null && oldItem.isBought()) {
+                        item.setBought(true);
+                    }
+                }
+                items.add(item);
             }
-            items.add(item);
+
+            items.sort(Comparator
+                    .comparing(ShoppingItem::getReason)
+                    .thenComparing(item -> item.getName().getDisplayName(),
+                            String.CASE_INSENSITIVE_ORDER));
+
+            ShoppingList list = new ShoppingList(weekStart, items);
+            shoppingListDataAccess.saveShoppingList(list);
+
+            String message = items.isEmpty() ? HAVE_EVERYTHING : "";
+            presenter.prepareSuccessView(
+                    new GenerateShoppingListOutputData(list, message, false));
         }
-
-        items.sort(Comparator
-                .comparing(ShoppingItem::getReason)
-                .thenComparing(item -> item.getName().getDisplayName(),
-                        String.CASE_INSENSITIVE_ORDER));
-
-        ShoppingList list = new ShoppingList(weekStart, items);
-        shoppingListDataAccess.saveShoppingList(list);
-
-        String message = items.isEmpty() ? HAVE_EVERYTHING : "";
-        presenter.prepareSuccessView(
-                new GenerateShoppingListOutputData(list, message, false));
+        catch (IllegalStateException exception) {
+            presenter.prepareFailView(new GenerateShoppingListOutputData(
+                    null, DATA_ERROR, true));
+        }
     }
 
     private Map<IngredientName, Set<String>> collectIngredients(

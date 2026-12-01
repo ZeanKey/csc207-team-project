@@ -190,10 +190,33 @@ class GenerateShoppingListInteractorTest {
         assertEquals(Set.of("Pasta", "Soup"), garlic.getNeededFor());
     }
 
-    private GenerateShoppingListInteractor newInteractor(MealPlan plan,
-                                                         Pantry pantry,
-                                                         InMemoryShoppingDao dao,
-                                                         FakePresenter presenter) {
+    @Test
+    void reportsDataErrorWhenDaoThrowsAndDoesNotSave() {
+        MealPlan plan = new MealPlan(MONDAY);
+        plan.assign(new MealSlot(DayOfWeek.MONDAY, MealType.DINNER), pastaMeal());
+
+        ThrowingShoppingDao dao = new ThrowingShoppingDao();
+        FakePresenter presenter = new FakePresenter();
+        GenerateShoppingListInteractor interactor =
+                newInteractor(plan, new Pantry(), dao, presenter);
+        interactor.execute(new GenerateShoppingListInputData());
+
+        assertTrue(presenter.failed);
+        assertTrue(presenter.output.isUseCaseFailed());
+        assertEquals(
+                "Could not read or save your data files. "
+                        + "Please check that the files in the data folder "
+                        + "are valid.",
+                presenter.output.getMessage());
+        assertNull(presenter.output.getShoppingList());
+        assertFalse(dao.saved);
+    }
+
+    private GenerateShoppingListInteractor newInteractor(
+            MealPlan plan,
+            Pantry pantry,
+            GenerateShoppingListDataAccessInterface dao,
+            FakePresenter presenter) {
         return new GenerateShoppingListInteractor(
                 weekStart -> plan,
                 () -> pantry,
@@ -227,6 +250,21 @@ class GenerateShoppingListInteractorTest {
         @Override
         public void saveShoppingList(ShoppingList shoppingList) {
             lists.put(shoppingList.getWeekStart(), shoppingList);
+        }
+    }
+
+    private static class ThrowingShoppingDao
+            implements GenerateShoppingListDataAccessInterface {
+        private boolean saved;
+
+        @Override
+        public ShoppingList loadShoppingList(LocalDate weekStart) {
+            throw new IllegalStateException("corrupt shopping list file");
+        }
+
+        @Override
+        public void saveShoppingList(ShoppingList shoppingList) {
+            saved = true;
         }
     }
 
