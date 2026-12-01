@@ -5,6 +5,9 @@ import data_access.FileMealPlanDataAccessObject;
 import data_access.FilePantryDataAccessObject;
 import data_access.FileShoppingListDataAccessObject;
 import interface_adapter.ViewManagerModel;
+import interface_adapter.add_pantry_item.AddPantryItemController;
+import interface_adapter.add_pantry_item.AddPantryItemPresenter;
+import interface_adapter.add_pantry_item.AddPantryItemViewModel;
 import interface_adapter.generate_shopping_list.GenerateShoppingListController;
 import interface_adapter.generate_shopping_list.GenerateShoppingListPresenter;
 import interface_adapter.load_meal_plan.LoadMealPlanController;
@@ -24,6 +27,8 @@ import interface_adapter.toggle_bought.ToggleBoughtController;
 import interface_adapter.toggle_bought.ToggleBoughtPresenter;
 import interface_adapter.update_stock_level.UpdateStockLevelController;
 import interface_adapter.update_stock_level.UpdateStockLevelPresenter;
+import use_case.add_pantry_item.AddPantryItemInteractor;
+import use_case.add_pantry_item.FridgeIngredientCatalog;
 import use_case.generate_shopping_list.DefaultShoppingNeedPolicy;
 import use_case.generate_shopping_list.GenerateShoppingListInteractor;
 import use_case.load_meal_plan.LoadMealPlanInteractor;
@@ -33,6 +38,7 @@ import use_case.move_planned_meal.MovePlannedMealInteractor;
 import use_case.remove_planned_meal.RemovePlannedMealInteractor;
 import use_case.toggle_bought.ToggleBoughtInteractor;
 import use_case.update_stock_level.UpdateStockLevelInteractor;
+import view.AddPantryItemDialog;
 import view.MealPlanView;
 import view.NavigationBar;
 import view.PantryView;
@@ -44,11 +50,17 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
 import javax.swing.WindowConstants;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
+import java.awt.Window;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
+import java.util.function.BiConsumer;
 
 /**
  * Builds the main MealMate window step by step, like ca-login's AppBuilder.
@@ -115,6 +127,21 @@ public class AppBuilder {
      * @return this builder
      */
     public AppBuilder addFridgeView() {
+        return addFridgeView(null);
+    }
+
+    /**
+     * Adds the Fridge page with a catalog loaded when the user opens Add.
+     *
+     * @param loadCatalog loads the catalog used for suggestions and validation
+     * @return this builder
+     */
+    public AppBuilder addFridgeView(Callable<FridgeIngredientCatalog> loadCatalog) {
+        return addFridgeView(loadCatalog, AddPantryItemDialog::open);
+    }
+
+    AppBuilder addFridgeView(Callable<FridgeIngredientCatalog> loadCatalog,
+                             BiConsumer<AddPantryItemDialog, Window> openDialog) {
         final PantryViewModel viewModel = new PantryViewModel();
         final LoadPantryController loadController =
                 new LoadPantryController(new LoadPantryInteractor(
@@ -125,7 +152,56 @@ public class AppBuilder {
                 new UpdateStockLevelController(new UpdateStockLevelInteractor(
                         pantryDataAccess, new UpdateStockLevelPresenter(viewModel)));
         final PantryView view = new PantryView(viewModel, loadController, updateController);
+        if (loadCatalog != null) {
+            view.enableAdding(() -> loadCatalogAndOpen(view, viewModel, loadCatalog, openDialog));
+        }
         return addPage("Fridge", FRIDGE_VIEW_NAME, view, view::onShown);
+    }
+
+    private void loadCatalogAndOpen(PantryView view, PantryViewModel viewModel,
+                                    Callable<FridgeIngredientCatalog> loadCatalog,
+                                    BiConsumer<AddPantryItemDialog, Window> openDialog) {
+        view.setAddLoading(true);
+        new SwingWorker<FridgeIngredientCatalog, Void>() {
+            @Override
+            protected FridgeIngredientCatalog doInBackground() throws Exception {
+                return loadCatalog.call();
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    final FridgeIngredientCatalog catalog = get();
+                    if (view.isVisible()) {
+                        viewModel.showError("");
+                        showAddIngredient(view, catalog, openDialog);
+                    }
+                }
+                catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                    viewModel.showError("Could not load the ingredient catalog. Try Add again.");
+                }
+                catch (ExecutionException exception) {
+                    viewModel.showError("Could not load the ingredient catalog. Try Add again.");
+                }
+                finally {
+                    view.setAddLoading(false);
+                }
+            }
+        }.execute();
+    }
+
+    private void showAddIngredient(PantryView view, FridgeIngredientCatalog catalog,
+                                   BiConsumer<AddPantryItemDialog, Window> openDialog) {
+        final AddPantryItemViewModel model = new AddPantryItemViewModel();
+        final AddPantryItemController controller = new AddPantryItemController(
+                new AddPantryItemInteractor(pantryDataAccess, catalog,
+                        new AddPantryItemPresenter(model), Clock.systemDefaultZone()));
+        final AddPantryItemDialog dialog = new AddPantryItemDialog(controller, model, catalog::suggest);
+        openDialog.accept(dialog, SwingUtilities.getWindowAncestor(view));
+        if (model.getState().saved()) {
+            view.onShown();
+        }
     }
 
     /**
