@@ -8,6 +8,7 @@ import entity.MealType;
 import entity.Pantry;
 import entity.PantryItem;
 import entity.PlannedMeal;
+import entity.Recipe;
 import entity.RecipeIngredient;
 import entity.StockLevel;
 import interface_adapter.cooking.CookingPresenter;
@@ -23,6 +24,7 @@ import use_case.move_planned_meal.MovePlannedMealDataAccessInterface;
 import use_case.update_stock_level.UpdateStockLevelDataAccessInterface;
 
 import java.io.IOException;
+import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -42,6 +44,8 @@ class SharedCookingDataAccessObjectTest {
     private static final LocalDate WEEK = LocalDate.of(2026, 11, 23);
     private static final MealSlot DINNER = new MealSlot(DayOfWeek.TUESDAY, MealType.DINNER);
     private static final IngredientName GARLIC = IngredientName.fromRawName("Garlic");
+    private static final String INSTRUCTIONS = "Cook garlic before adding pasta.";
+    private static final URI THUMBNAIL = URI.create("https://example.com/pasta.jpg");
     private static final CompleteMealInputData CONFIRM =
             new CompleteMealInputData(WEEK, DINNER, "pasta", Map.of(GARLIC, StockChoice.USED_UP));
 
@@ -53,6 +57,11 @@ class SharedCookingDataAccessObjectTest {
     private FilePantryDataAccessObject pantry;
     private FileCookingLogDataAccessObject history;
 
+    private static PlannedMeal pastaWithInstructions(String instructions) {
+        return PlannedMeal.fromRecipe(new Recipe("pasta", "Pasta", "Pasta", "Italian",
+                instructions, THUMBNAIL, List.of(new RecipeIngredient(GARLIC, "1 clove"))));
+    }
+
     @BeforeEach
     void setUp() {
         pantry = new FilePantryDataAccessObject(directory.resolve("pantry.json"));
@@ -62,7 +71,7 @@ class SharedCookingDataAccessObjectTest {
         pantry.savePantry(initialPantry);
 
         final MealPlan plan = new MealPlan(WEEK);
-        plan.assign(DINNER, new PlannedMeal("pasta", "Pasta", List.of(new RecipeIngredient(GARLIC, "1 clove"))));
+        plan.assign(DINNER, pastaWithInstructions(INSTRUCTIONS));
         plans.saveMealPlan(plan);
     }
 
@@ -76,6 +85,8 @@ class SharedCookingDataAccessObjectTest {
         assertFalse(original.isCooked());
         assertEquals(original.getRecipeId(), saved.getRecipeId());
         assertEquals(original.getRecipeName(), saved.getRecipeName());
+        assertEquals(INSTRUCTIONS, saved.getInstructions());
+        assertEquals(THUMBNAIL, saved.getThumbnail());
         assertEquals(List.of("1 clove"), saved.getIngredients().stream()
                 .map(RecipeIngredient::getMeasureDescription).toList());
         assertTrue(pantry.loadPantry().find(GARLIC).isEmpty());
@@ -113,6 +124,7 @@ class SharedCookingDataAccessObjectTest {
 
     @Test
     void restoresPlanAndPantryWhenHistoryCannotBeWritten() {
+        final PlannedMeal original = plans.getMealPlan(WEEK).getMeals().get(DINNER).copy();
         final MealSlot lunch = new MealSlot(DayOfWeek.MONDAY, MealType.LUNCH);
         final PlannedMeal alreadyCooked = new PlannedMeal("soup", "Soup", List.of());
         alreadyCooked.markCooked();
@@ -126,6 +138,7 @@ class SharedCookingDataAccessObjectTest {
 
         assertEquals("Could not save the cooking completion. Try again.", model.getStatus().message());
         assertOriginalData();
+        assertEquals(original, plans.getMealPlan(WEEK).getMeals().get(DINNER));
         assertTrue(plans.getMealPlan(WEEK).getMeals().get(lunch).isCooked());
         interactor(pantry, history).execute(CONFIRM);
         assertEquals(1, history.loadHistory().size());
@@ -232,6 +245,24 @@ class SharedCookingDataAccessObjectTest {
         final PlannedMeal saved = filePlans.getMealPlan(WEEK).getMeals().get(DINNER);
         assertFalse(saved.isCooked());
         assertEquals("2 cloves", saved.getIngredients().get(0).getMeasureDescription());
+        assertTrue(pantry.loadPantry().find(GARLIC).isPresent());
+        assertTrue(history.loadHistory().isEmpty());
+    }
+
+    @Test
+    void rejectsPlanChangedOnlyInSavedRecipeInstructions() {
+        final SharedCookingDataAccessObject store = new SharedCookingDataAccessObject(plans, pantry, history);
+        final CompleteMealDataAccessInterface.Snapshot original = store.loadSnapshot(WEEK);
+        final String editedInstructions = "Roast garlic first.";
+        final MealPlan edited = plans.getMealPlan(WEEK);
+        edited.remove(DINNER);
+        edited.assign(DINNER, pastaWithInstructions(editedInstructions));
+
+        final CookingRecord record = new CookingRecord("pasta", "Pasta", LocalDate.now(CLOCK), WEEK, DINNER);
+        assertFalse(store.saveCompletion(original, original.mealPlan(), new Pantry(), record));
+
+        assertEquals(INSTRUCTIONS, original.mealPlan().getMeals().get(DINNER).getInstructions());
+        assertEquals(editedInstructions, plans.getMealPlan(WEEK).getMeals().get(DINNER).getInstructions());
         assertTrue(pantry.loadPantry().find(GARLIC).isPresent());
         assertTrue(history.loadHistory().isEmpty());
     }
