@@ -1,15 +1,18 @@
 package use_case.add_pantry_item;
 
+import java.io.IOException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.Set;
 
+import data_access.IngredientAliasDataAccessObject;
 import entity.IngredientName;
 import entity.Pantry;
 import entity.PantryItem;
 import entity.StockLevel;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -18,6 +21,14 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AddPantryItemInteractorTest {
+
+    /**
+     * Uses the app's real ingredient aliases, as AppBuilder installs them at startup.
+     */
+    @BeforeAll
+    static void installIngredientAliases() throws IOException {
+        IngredientName.installAliases(new IngredientAliasDataAccessObject().loadAliases());
+    }
     private static final LocalDate TODAY = LocalDate.of(2026, 11, 23);
     private static final Clock FIXED_CLOCK = Clock.fixed(
             Instant.parse("2026-11-23T12:00:00Z"), ZoneOffset.UTC);
