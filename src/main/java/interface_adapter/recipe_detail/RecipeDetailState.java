@@ -17,6 +17,7 @@ public class RecipeDetailState {
     private String thumbnailUrl = "";
     private List<RecipeIngredientViewData> ingredients = new ArrayList<>();
     private String message = "";
+    private String returnViewName = "";
 
     /**
      * Returns the handle of the recipe snapshot being shown.
@@ -160,6 +161,25 @@ public class RecipeDetailState {
      */
     public void setMessage(String message) {
         this.message = orEmpty(message);
+    }
+
+    /**
+     * Returns the name of the page "Back" returns to.
+     *
+     * @return the view name, or an empty string if there is nowhere to return to
+     */
+    public String getReturnViewName() {
+        return returnViewName;
+    }
+
+    /**
+     * Sets the name of the page "Back" returns to. The presenter that opens
+     * the details sets it to the page the recipe was opened from.
+     *
+     * @param returnViewName the view name, or null for none
+     */
+    public void setReturnViewName(String returnViewName) {
+        this.returnViewName = orEmpty(returnViewName);
     }
 
     private static String orEmpty(String text) {

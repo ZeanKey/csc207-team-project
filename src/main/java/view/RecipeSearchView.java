@@ -19,10 +19,8 @@ import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import java.awt.BorderLayout;
-import java.awt.CardLayout;
 import java.awt.Component;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
 import java.awt.Insets;
 import java.net.URI;
 import java.util.ArrayList;
@@ -32,9 +30,8 @@ import java.util.concurrent.ExecutionException;
 
 /**
  * The View for the Recipes page: a search form and the list of results.
- * Choosing a result opens its details on the same page, with a way back to
- * the results. If the recipe cannot be opened, the page stays on the results
- * and shows the error there.
+ * Choosing a result asks the view recipe use case to open it; its presenter
+ * switches to the details page, or reports an error on this page.
  */
 public final class RecipeSearchView extends JPanel implements SearchRecipesViewModelListener {
     private static final String SEARCH_BUTTON_TEXT = "Search";
@@ -42,11 +39,9 @@ public final class RecipeSearchView extends JPanel implements SearchRecipesViewM
     private static final String SEARCH_INTERRUPTED_TEXT = "Search interrupted. Please try again.";
     private static final String SEARCH_FAILED_TEXT = "Search failed. Please try again.";
     private static final String SEARCH_PENDING_TEXT = "Searching...";
-    private static final String BACK_BUTTON_TEXT = "Back to results";
+    private static final String OPEN_PENDING_TEXT = "Opening recipe...";
     private static final String OPEN_INTERRUPTED_TEXT = "Loading interrupted. Please try again.";
     private static final String OPEN_FAILED_TEXT = "The recipe could not be opened. Please try again.";
-    private static final String RESULTS_CARD = "results";
-    private static final String DETAILS_CARD = "details";
     private static final int THUMBNAIL_WIDTH = 96;
     private static final int THUMBNAIL_HEIGHT = 72;
     private static final int KEYWORD_FIELD_COLUMNS = 20;
@@ -55,8 +50,6 @@ public final class RecipeSearchView extends JPanel implements SearchRecipesViewM
     private static final int ROW_PADDING = 4;
 
     private final SearchRecipesViewModel viewModel;
-    private final RecipeDetailView detailView;
-    private final CardLayout cards = new CardLayout();
     private final JTextField keyword = new JTextField(KEYWORD_FIELD_COLUMNS);
     private final JComboBox<RecipeSearchType> searchType = new JComboBox<>(RecipeSearchType.values());
     private final JButton search = new JButton(SEARCH_BUTTON_TEXT);
@@ -74,37 +67,24 @@ public final class RecipeSearchView extends JPanel implements SearchRecipesViewM
      * {@link #setViewRecipeController(ViewRecipeController)}.
      *
      * @param viewModel the model supplying results and messages
-     * @param detailView the details display shown when a result is opened
-     * @throws NullPointerException if viewModel or detailView is null
+     * @throws NullPointerException if viewModel is null
      */
-    public RecipeSearchView(SearchRecipesViewModel viewModel, RecipeDetailView detailView) {
+    public RecipeSearchView(SearchRecipesViewModel viewModel) {
+        super(new BorderLayout(LAYOUT_GAP, LAYOUT_GAP));
         this.viewModel = Objects.requireNonNull(viewModel);
-        this.detailView = Objects.requireNonNull(detailView);
         this.viewModel.addListener(this);
 
-        setLayout(cards);
         setBorder(BorderFactory.createEmptyBorder(PAGE_PADDING, PAGE_PADDING, PAGE_PADDING, PAGE_PADDING));
 
-        final JPanel searchPage = new JPanel(new BorderLayout(LAYOUT_GAP, LAYOUT_GAP));
         final JPanel controls = new JPanel();
         controls.add(new JLabel(SEARCH_FIELD_LABEL_TEXT));
         controls.add(keyword);
         controls.add(searchType);
         controls.add(search);
-        searchPage.add(controls, BorderLayout.NORTH);
+        add(controls, BorderLayout.NORTH);
         results.setLayout(new BoxLayout(results, BoxLayout.Y_AXIS));
-        searchPage.add(new JScrollPane(results), BorderLayout.CENTER);
-        searchPage.add(message, BorderLayout.SOUTH);
-        add(searchPage, RESULTS_CARD);
-
-        final JPanel detailsPage = new JPanel(new BorderLayout(LAYOUT_GAP, LAYOUT_GAP));
-        final JButton back = new JButton(BACK_BUTTON_TEXT);
-        back.addActionListener(event -> cards.show(this, RESULTS_CARD));
-        final JPanel navigation = new JPanel(new FlowLayout(FlowLayout.LEADING, 0, 0));
-        navigation.add(back);
-        detailsPage.add(navigation, BorderLayout.NORTH);
-        detailsPage.add(detailView, BorderLayout.CENTER);
-        add(detailsPage, DETAILS_CARD);
+        add(new JScrollPane(results), BorderLayout.CENTER);
+        add(message, BorderLayout.SOUTH);
 
         search.addActionListener(event -> startSearch());
         keyword.addActionListener(event -> {
@@ -187,8 +167,7 @@ public final class RecipeSearchView extends JPanel implements SearchRecipesViewM
         }
         opening = true;
         setOpenButtonsEnabled(false);
-        detailView.showLoading();
-        cards.show(this, DETAILS_CARD);
+        message.setText(OPEN_PENDING_TEXT);
         new SwingWorker<Void, Void>() {
             @Override
             protected Void doInBackground() {
@@ -202,20 +181,14 @@ public final class RecipeSearchView extends JPanel implements SearchRecipesViewM
                 setOpenButtonsEnabled(true);
                 try {
                     get();
-                    final String error = detailView.getLoadError();
-                    if (!error.isEmpty()) {
-                        message.setText(error);
-                        cards.show(RecipeSearchView.this, RESULTS_CARD);
-                    }
+                    message.setText(orSpace(viewModel.getState().getMessage()));
                 }
                 catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
                     message.setText(OPEN_INTERRUPTED_TEXT);
-                    cards.show(RecipeSearchView.this, RESULTS_CARD);
                 }
                 catch (ExecutionException exception) {
                     message.setText(OPEN_FAILED_TEXT);
-                    cards.show(RecipeSearchView.this, RESULTS_CARD);
                 }
             }
         }.execute();
@@ -235,7 +208,7 @@ public final class RecipeSearchView extends JPanel implements SearchRecipesViewM
         final SearchRecipesState state = viewModel.getState();
         results.removeAll();
         openButtons.clear();
-        message.setText(state.getMessage().isEmpty() ? " " : state.getMessage());
+        message.setText(orSpace(state.getMessage()));
         for (RecipeSearchResultViewData result : state.getResults()) {
             final JButton row = new JButton();
             row.setLayout(new BorderLayout(LAYOUT_GAP, LAYOUT_GAP));
@@ -255,6 +228,10 @@ public final class RecipeSearchView extends JPanel implements SearchRecipesViewM
         setOpenButtonsEnabled(!opening);
         results.revalidate();
         results.repaint();
+    }
+
+    private static String orSpace(String text) {
+        return text.isEmpty() ? " " : text;
     }
 
     private static URI toUri(String url) {

@@ -1,5 +1,6 @@
 package view;
 
+import interface_adapter.ViewManagerModel;
 import interface_adapter.recipe_detail.RecipeDetailState;
 import interface_adapter.recipe_detail.RecipeDetailViewModel;
 import interface_adapter.recipe_detail.RecipeDetailViewModelListener;
@@ -7,12 +8,14 @@ import interface_adapter.recipe_detail.RecipeIngredientViewData;
 
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
+import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
+import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
 import java.net.URI;
@@ -21,12 +24,13 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Shows the details of one recipe: picture, name, category, area,
- * ingredients and instructions. It only displays its view model, so any page
- * can embed it and any use case can fill it.
+ * The recipe details page: picture, name, category, area, ingredients and
+ * instructions. It only displays its view model, so any use case can fill it
+ * with its own presenter and switch to {@link RecipeDetailViewModel#VIEW_NAME}.
+ * "Back" returns to the page named in the state.
  */
 public final class RecipeDetailView extends JPanel implements RecipeDetailViewModelListener {
-    private static final String LOADING_TEXT = "Loading recipe...";
+    private static final String BACK_BUTTON_TEXT = "Back";
     private static final String INGREDIENTS_TITLE = "Ingredients";
     private static final String INSTRUCTIONS_TITLE = "Instructions";
     private static final String SEPARATOR = " · ";
@@ -34,8 +38,11 @@ public final class RecipeDetailView extends JPanel implements RecipeDetailViewMo
     private static final int IMAGE_HEIGHT = 180;
     private static final int LAYOUT_GAP = 8;
     private static final float TITLE_FONT_SCALE = 1.5f;
+    private static final int PAGE_PADDING = 12;
 
     private final RecipeDetailViewModel viewModel;
+    private final ViewManagerModel viewManagerModel;
+    private final JButton back = new JButton(BACK_BUTTON_TEXT);
     private final RecipeImageView image = new RecipeImageView(IMAGE_WIDTH, IMAGE_HEIGHT);
     private final JLabel name = new JLabel(" ");
     private final JLabel origin = new JLabel(" ");
@@ -44,15 +51,22 @@ public final class RecipeDetailView extends JPanel implements RecipeDetailViewMo
     private final JLabel message = new JLabel(" ");
 
     /**
-     * Creates the details display and starts listening to its view model.
+     * Creates the details page and starts listening to its view model.
      *
      * @param viewModel the model supplying the recipe details
-     * @throws NullPointerException if viewModel is null
+     * @param viewManagerModel the model used to return to the previous page
+     * @throws NullPointerException if either model is null
      */
-    public RecipeDetailView(RecipeDetailViewModel viewModel) {
+    public RecipeDetailView(RecipeDetailViewModel viewModel, ViewManagerModel viewManagerModel) {
         super(new BorderLayout(LAYOUT_GAP, LAYOUT_GAP));
         this.viewModel = Objects.requireNonNull(viewModel);
+        this.viewManagerModel = Objects.requireNonNull(viewManagerModel);
         this.viewModel.addListener(this);
+        setBorder(BorderFactory.createEmptyBorder(PAGE_PADDING, PAGE_PADDING, PAGE_PADDING, PAGE_PADDING));
+
+        back.addActionListener(event -> goBack());
+        final JPanel navigation = new JPanel(new FlowLayout(FlowLayout.LEADING, 0, 0));
+        navigation.add(back);
 
         name.setFont(name.getFont().deriveFont(Font.BOLD, name.getFont().getSize2D() * TITLE_FONT_SCALE));
         final JPanel heading = new JPanel();
@@ -60,6 +74,7 @@ public final class RecipeDetailView extends JPanel implements RecipeDetailViewMo
         heading.add(name);
         heading.add(origin);
         final JPanel header = new JPanel(new BorderLayout(LAYOUT_GAP, LAYOUT_GAP));
+        header.add(navigation, BorderLayout.NORTH);
         header.add(image, BorderLayout.WEST);
         header.add(heading, BorderLayout.CENTER);
         add(header, BorderLayout.NORTH);
@@ -77,24 +92,6 @@ public final class RecipeDetailView extends JPanel implements RecipeDetailViewMo
     }
 
     /**
-     * Clears the display and shows a loading message until the view model
-     * next changes. Call this on Swing's event dispatch thread.
-     */
-    public void showLoading() {
-        show(new RecipeDetailState(), LOADING_TEXT);
-    }
-
-    /**
-     * Returns the error from the last attempt to fill this display.
-     *
-     * @return the error message, or an empty string if a recipe is shown
-     */
-    public String getLoadError() {
-        final RecipeDetailState state = viewModel.getState();
-        return state.getName().isEmpty() ? state.getMessage() : "";
-    }
-
-    /**
      * Redraws the display from the view model, on the Swing thread.
      */
     @Override
@@ -107,12 +104,17 @@ public final class RecipeDetailView extends JPanel implements RecipeDetailViewMo
         }
     }
 
-    private void refresh() {
-        final RecipeDetailState state = viewModel.getState();
-        show(state, state.getMessage());
+    private void goBack() {
+        final String returnView = viewModel.getState().getReturnViewName();
+        if (!returnView.isEmpty()) {
+            viewManagerModel.setState(returnView);
+            viewManagerModel.firePropertyChanged();
+        }
     }
 
-    private void show(RecipeDetailState state, String text) {
+    private void refresh() {
+        final RecipeDetailState state = viewModel.getState();
+        back.setEnabled(!state.getReturnViewName().isEmpty());
         name.setText(orSpace(state.getName()));
         final List<String> parts = new ArrayList<>();
         if (!state.getCategory().isEmpty()) {
@@ -132,7 +134,7 @@ public final class RecipeDetailView extends JPanel implements RecipeDetailViewMo
         ingredients.repaint();
         instructions.setText(state.getInstructions());
         instructions.setCaretPosition(0);
-        message.setText(orSpace(text));
+        message.setText(orSpace(state.getMessage()));
         image.setImage(toUri(state.getThumbnailUrl()));
     }
 

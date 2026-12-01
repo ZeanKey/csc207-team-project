@@ -4,8 +4,9 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * ViewModel for the recipe details display (use case 1b). Other use cases
- * that show a recipe can fill it with their own presenters.
+ * ViewModel for the recipe details page (use case 1b). Other use cases that
+ * show a recipe can fill it with their own presenters and switch to
+ * {@link #VIEW_NAME}.
  *
  * <p>Recipes are loaded off the Swing thread, so listeners may be notified
  * from a background thread; views are responsible for moving back to the
