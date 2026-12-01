@@ -18,12 +18,14 @@ import use_case.load_uncooked_meals.LoadUncookedMealsInputBoundary;
 import use_case.prepare_checklist.PrepareChecklistInputBoundary;
 
 import java.io.IOException;
+import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /** Stores the standalone Cooking demo's plan, fridge, and history together. */
 public final class FileCookingDataAccessObject implements CompleteMealDataAccessInterface,
@@ -120,15 +122,18 @@ public final class FileCookingDataAccessObject implements CompleteMealDataAccess
             final JSONArray items = entry.getJSONArray("ingredients");
             for (int item = 0; item < items.length(); item++) {
                 final JSONObject ingredient = items.getJSONObject(item);
+                final String measure = ingredient.has("measure")
+                        ? ingredient.optString("measure", null) : "";
                 ingredients.add(new RecipeIngredient(
-                        IngredientName.fromRawName(ingredient.getString("name")),
-                        ingredient.optString("measure", "")));
+                        IngredientName.fromRawName(ingredient.getString("name")), measure));
             }
-            final PlannedMeal meal = new PlannedMeal(
-                    entry.getString("recipeId"), entry.getString("recipeName"), ingredients);
-            if (entry.getBoolean("cooked")) {
-                meal.markCooked();
-            }
+            final String thumbnail = entry.optString("thumbnail", null);
+            final PlannedMeal meal = PlannedMeal.restore(
+                    entry.getString("recipeId"), entry.getString("recipeName"),
+                    entry.optString("category", null), entry.optString("area", null),
+                    entry.optString("instructions", null),
+                    thumbnail == null ? null : URI.create(thumbnail),
+                    ingredients, entry.getBoolean("cooked"));
             plan.assign(FileCookingLogDataAccessObject.readSlot(entry), meal);
         }
         return plan;
@@ -139,13 +144,18 @@ public final class FileCookingDataAccessObject implements CompleteMealDataAccess
         plan.getMeals().forEach((slot, meal) -> {
             final JSONArray ingredients = new JSONArray();
             for (RecipeIngredient ingredient : meal.getIngredients()) {
+                final String measure = ingredient.getMeasureDescription();
                 ingredients.put(new JSONObject()
                         .put("name", ingredient.getName().getDisplayName())
-                        .put("measure", ingredient.getMeasureDescription()));
+                        .put("measure", measure == null ? JSONObject.NULL : measure));
             }
             meals.put(FileCookingLogDataAccessObject.writeSlot(slot)
                     .put("recipeId", meal.getRecipeId())
                     .put("recipeName", meal.getRecipeName())
+                    .put("category", meal.getCategory())
+                    .put("area", meal.getArea())
+                    .put("instructions", meal.getInstructions())
+                    .put("thumbnail", Objects.toString(meal.getThumbnail(), null))
                     .put("cooked", meal.isCooked())
                     .put("ingredients", ingredients));
         });
