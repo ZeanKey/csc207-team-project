@@ -1,5 +1,6 @@
 package data_access;
 
+import data_access.SharedCookingDataAccessObject.HistoryStore;
 import entity.CookingRecord;
 import entity.IngredientName;
 import entity.MealPlan;
@@ -117,13 +118,11 @@ class SharedCookingDataAccessObjectTest {
         final PlannedMeal alreadyCooked = new PlannedMeal("soup", "Soup", List.of());
         alreadyCooked.markCooked();
         plans.getMealPlan(WEEK).assign(lunch, alreadyCooked);
-        // A file where the history directory should be makes the append fail.
-        final Path pantryFile = directory.resolve("pantry.json");
-        final FileCookingLogDataAccessObject unavailableHistory =
-                new FileCookingLogDataAccessObject(pantryFile.resolve("cooking_log.json"));
+        final HistoryWithFailedAppend unavailableHistory = new HistoryWithFailedAppend();
 
         interactor(pantry, unavailableHistory).execute(CONFIRM);
 
+        assertTrue(unavailableHistory.appendAttempted);
         assertEquals("Could not save the cooking completion. Try again.", model.getStatus().message());
         assertOriginalData();
         assertTrue(plans.getMealPlan(WEEK).getMeals().get(lunch).isCooked());
@@ -170,11 +169,11 @@ class SharedCookingDataAccessObjectTest {
                 pantry.savePantry(updatedPantry);
             }
         };
-        final FileCookingLogDataAccessObject unavailableHistory =
-                new FileCookingLogDataAccessObject(directory.resolve("pantry.json").resolve("cooking_log.json"));
+        final HistoryWithFailedAppend unavailableHistory = new HistoryWithFailedAppend();
 
         interactor(pantryWithFailedRestore, unavailableHistory).execute(CONFIRM);
 
+        assertTrue(unavailableHistory.appendAttempted);
         assertEquals("Could not restore all changes. Check Meal Plan and Fridge before trying again.",
                 model.getStatus().message());
         assertTrue(model.getStatus().reloadMeals());
@@ -252,7 +251,7 @@ class SharedCookingDataAccessObjectTest {
     }
 
     private CompleteMealInteractor interactor(UpdateStockLevelDataAccessInterface pantryStore,
-                                               FileCookingLogDataAccessObject historyStore) {
+                                               HistoryStore historyStore) {
         return new CompleteMealInteractor(new SharedCookingDataAccessObject(plans, pantryStore, historyStore),
                 new CookingPresenter(model), CLOCK);
     }
@@ -261,5 +260,20 @@ class SharedCookingDataAccessObjectTest {
         assertFalse(plans.getMealPlan(WEEK).getMeals().get(DINNER).isCooked());
         assertTrue(pantry.loadPantry().find(GARLIC).isPresent());
         assertTrue(history.loadHistory().isEmpty());
+    }
+
+    private final class HistoryWithFailedAppend implements HistoryStore {
+        private boolean appendAttempted;
+
+        @Override
+        public List<CookingRecord> loadHistory() {
+            return history.loadHistory();
+        }
+
+        @Override
+        public void append(CookingRecord record) {
+            appendAttempted = true;
+            throw new IllegalStateException("Could not write cooking history");
+        }
     }
 }
