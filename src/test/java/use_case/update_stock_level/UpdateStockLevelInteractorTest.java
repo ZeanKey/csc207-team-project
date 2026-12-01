@@ -63,16 +63,31 @@ class UpdateStockLevelInteractorTest {
 
     @Test
     void failsForInvalidInput() {
+        assertRejectsInvalidInput(new UpdateStockLevelInputData("   ", StockLevel.LOW));
+    }
+
+    @Test
+    void failsWhenInputIsMissing() {
+        assertRejectsInvalidInput(null);
+    }
+
+    @Test
+    void failsWhenStockLevelIsMissing() {
+        assertRejectsInvalidInput(new UpdateStockLevelInputData("Garlic", null));
+    }
+
+    private void assertRejectsInvalidInput(UpdateStockLevelInputData input) {
         final InMemoryDataAccess dataAccess = dataAccessWith("Garlic", StockLevel.ENOUGH);
         final FakePresenter presenter = new FakePresenter();
         final UpdateStockLevelInteractor interactor =
                 new UpdateStockLevelInteractor(dataAccess, presenter);
 
-        interactor.execute(new UpdateStockLevelInputData("   ", StockLevel.LOW));
+        interactor.execute(input);
 
         assertTrue(presenter.outputData.isUseCaseFailed());
         assertEquals("Ingredient name and stock level are required.",
                 presenter.outputData.getMessage());
+        assertEquals(0, dataAccess.loadCount);
         assertEquals(0, dataAccess.saveCount);
     }
 
@@ -86,6 +101,7 @@ class UpdateStockLevelInteractorTest {
     private static final class InMemoryDataAccess
             implements UpdateStockLevelDataAccessInterface {
         private Pantry pantry;
+        private int loadCount;
         private int saveCount;
 
         private InMemoryDataAccess(Pantry pantry) {
@@ -94,6 +110,7 @@ class UpdateStockLevelInteractorTest {
 
         @Override
         public Pantry loadPantry() {
+            loadCount++;
             return pantry;
         }
 

@@ -1,12 +1,40 @@
 package entity;
 
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * The name of an ingredient. Equality is based on a normalized key so names
  * received from the UI and TheMealDB can be compared consistently.
+ *
+ * <p>The key is built in two steps: the raw name is lower-cased and its
+ * spaces and underscores are collapsed, then known aliases are replaced with
+ * one canonical name (for example "Tomatoes" and "Tomato"). Only spellings of
+ * the same ingredient are aliases; related ingredients such as "Chopped
+ * Tomatoes" and "Tomato" stay different. The display name is never changed.</p>
  */
 public final class IngredientName {
+    /**
+     * Normalized alias to normalized canonical name. A canonical name is never
+     * itself an alias, so normalizing a key again gives the same key.
+     */
+    private static final Map<String, String> ALIASES = Map.ofEntries(
+            Map.entry("buns", "bun"),
+            Map.entry("chicken breasts", "chicken breast"),
+            Map.entry("eggs", "egg"),
+            Map.entry("lemons", "lemon"),
+            Map.entry("onions", "onion"),
+            Map.entry("tomatoes", "tomato"),
+            Map.entry("free-range eggs, beaten", "free-range egg, beaten"),
+            Map.entry("chilli powder", "chili powder"),
+            Map.entry("tinned tomatos", "canned tomatoes"),
+            Map.entry("tinned tomatoes", "canned tomatoes"),
+            Map.entry("scallions", "spring onions"),
+            Map.entry("courgettes", "zucchini"),
+            Map.entry("powdered sugar", "icing sugar"),
+            Map.entry("all purpose flour", "plain flour"),
+            Map.entry("minced beef", "ground beef"));
+
     private final String displayName;
     private final String key;
 
@@ -52,15 +80,22 @@ public final class IngredientName {
         return key;
     }
 
-    /*
-    TODO
+    /**
+     * Returns the alias table, for tests.
+     *
+     * @return the unmodifiable map from alias to canonical name
      */
+    static Map<String, String> aliases() {
+        return ALIASES;
+    }
+
     private static String normalize(String rawName) {
-        return rawName
+        final String spelling = rawName
                 .replace('_', ' ')
                 .replaceAll("\\s+", " ")
                 .trim()
                 .toLowerCase(Locale.ROOT);
+        return ALIASES.getOrDefault(spelling, spelling);
     }
 
     /*
