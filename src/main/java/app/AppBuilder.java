@@ -3,6 +3,7 @@ package app;
 import data_access.FileMealPlanDataAccessObject;
 import data_access.FilePantryDataAccessObject;
 import data_access.FileShoppingListDataAccessObject;
+import data_access.MealDbRecipeDataAccessObject;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.generate_shopping_list.GenerateShoppingListController;
 import interface_adapter.generate_shopping_list.GenerateShoppingListPresenter;
@@ -18,6 +19,9 @@ import interface_adapter.move_planned_meal.MovePlannedMealPresenter;
 import interface_adapter.pantry.PantryViewModel;
 import interface_adapter.remove_planned_meal.RemovePlannedMealController;
 import interface_adapter.remove_planned_meal.RemovePlannedMealPresenter;
+import interface_adapter.search_recipes.SearchRecipesController;
+import interface_adapter.search_recipes.SearchRecipesPresenter;
+import interface_adapter.search_recipes.SearchRecipesViewModel;
 import interface_adapter.shopping_list.ShoppingListViewModel;
 import interface_adapter.toggle_bought.ToggleBoughtController;
 import interface_adapter.toggle_bought.ToggleBoughtPresenter;
@@ -28,10 +32,12 @@ import use_case.load_pantry.LoadPantryInteractor;
 import use_case.load_shopping_list.LoadShoppingListInteractor;
 import use_case.move_planned_meal.MovePlannedMealInteractor;
 import use_case.remove_planned_meal.RemovePlannedMealInteractor;
+import use_case.search_recipes.SearchRecipesInteractor;
 import use_case.toggle_bought.ToggleBoughtInteractor;
 import view.MealPlanView;
 import view.NavigationBar;
 import view.PantryView;
+import view.RecipeSearchView;
 import view.ShoppingListView;
 import view.ViewManager;
 
@@ -52,12 +58,11 @@ import java.time.Clock;
  * <p>Each {@code addXxx} method creates one page, wires it to its
  * controllers, presenters and data access objects, registers it with the
  * ViewManager and adds its button to the navigation bar. Pages that are not
- * on main yet (Recipes, Cook) are placeholders; their owner replaces the
+ * on main yet (Cook) are placeholders; their owner replaces the
  * placeholder method with the real wiring.</p>
  */
 public class AppBuilder {
 
-    private static final String RECIPES_VIEW_NAME = "recipes";
     private static final String FRIDGE_VIEW_NAME = "fridge";
     private static final String COOK_VIEW_NAME = "cook";
 
@@ -92,13 +97,19 @@ public class AppBuilder {
     }
 
     /**
-     * Adds a placeholder for the Recipes page (Use Case 1, Zean).
+     * Adds the Recipes page (Use Case 1). Same wiring as RecipeSearchDemo.
+     * There is no {@code onShown} reload yet, so the ViewManager gets a no-op.
      *
      * @return this builder
      */
-    public AppBuilder addRecipesPlaceholder() {
-        return addPlaceholder("Recipes", RECIPES_VIEW_NAME,
-                "Recipes: Zean adds RecipeSearchView here (Use Case 1).");
+    public AppBuilder addRecipesView() {
+        final SearchRecipesViewModel viewModel = new SearchRecipesViewModel();
+        final RecipeSearchView view = new RecipeSearchView(viewModel);
+        final SearchRecipesController controller = new SearchRecipesController(
+                new SearchRecipesInteractor(new MealDbRecipeDataAccessObject(),
+                        new SearchRecipesPresenter(viewModel)));
+        view.setSearchRecipesController(controller);
+        return addPage("Recipes", SearchRecipesViewModel.VIEW_NAME, view, () -> { });
     }
 
     /**

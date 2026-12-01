@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import view.MealPlanView;
 import view.PantryView;
+import view.RecipeSearchView;
 import view.ShoppingListView;
 
 import javax.swing.JButton;
@@ -61,7 +62,7 @@ class AppBuilderTest {
                 .savePantry(pantry);
 
         final JPanel mainPanel = new AppBuilder(dataFolder)
-                .addRecipesPlaceholder()
+                .addRecipesView()
                 .addFridgeView()
                 .addMealPlanView()
                 .addShoppingListView()
@@ -69,6 +70,9 @@ class AppBuilderTest {
                 .buildMainPanel();
 
         assertFalse(visiblePage(mainPanel) instanceof ShoppingListView);
+
+        navButton(mainPanel, "Recipes").doClick();
+        assertInstanceOf(RecipeSearchView.class, visiblePage(mainPanel));
 
         navButton(mainPanel, "Shopping List").doClick();
         final Component shoppingPage = visiblePage(mainPanel);
