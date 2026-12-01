@@ -1,8 +1,8 @@
 package interface_adapter.remove_pantry_item;
 
 import java.util.List;
+import java.util.Objects;
 
-import entity.IngredientName;
 import interface_adapter.pantry.PantryItemViewData;
 import interface_adapter.pantry.PantryViewModel;
 import use_case.remove_pantry_item.RemovePantryItemOutputBoundary;
@@ -20,12 +20,12 @@ public final class RemovePantryItemPresenter implements RemovePantryItemOutputBo
      * @param viewModel the fridge view model to update
      */
     public RemovePantryItemPresenter(PantryViewModel viewModel) {
-        this.viewModel = viewModel;
+        this.viewModel = Objects.requireNonNull(viewModel, "viewModel");
     }
 
     @Override
     public void prepareSuccessView(RemovePantryItemOutputData outputData) {
-        final String key = IngredientName.fromRawName(outputData.getIngredientName()).getKey();
+        final String key = outputData.getIngredientKey();
         final List<PantryItemViewData> remaining = viewModel.getItems().stream()
                 .filter(item -> !item.ingredientKey().equals(key))
                 .toList();

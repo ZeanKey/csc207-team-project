@@ -193,6 +193,7 @@ class FilePantryDataAccessObjectTest {
         assertTrue(presenter.succeeded);
         assertFalse(presenter.outputData.isUseCaseFailed());
         assertEquals("Chicken Breast", presenter.outputData.getIngredientName());
+        assertEquals("chicken breast", presenter.outputData.getIngredientKey());
         assertEquals("", presenter.outputData.getMessage());
         assertTrue(reloaded.find(IngredientName.fromRawName("Chicken Breast")).isEmpty());
         assertEquals(1, reloaded.sortedByExpiry().size());
@@ -220,6 +221,7 @@ class FilePantryDataAccessObjectTest {
         assertFalse(presenter.succeeded);
         assertTrue(presenter.outputData.isUseCaseFailed());
         assertNull(presenter.outputData.getIngredientName());
+        assertNull(presenter.outputData.getIngredientKey());
         assertEquals(original, Files.readString(filePath, StandardCharsets.UTF_8));
     }
 

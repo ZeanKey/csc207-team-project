@@ -1,5 +1,7 @@
 package interface_adapter.remove_pantry_item;
 
+import java.util.Objects;
+
 import use_case.remove_pantry_item.RemovePantryItemInputBoundary;
 import use_case.remove_pantry_item.RemovePantryItemInputData;
 
@@ -15,7 +17,7 @@ public final class RemovePantryItemController {
      * @param interactor the remove use case input boundary
      */
     public RemovePantryItemController(RemovePantryItemInputBoundary interactor) {
-        this.interactor = interactor;
+        this.interactor = Objects.requireNonNull(interactor, "interactor");
     }
 
     /**

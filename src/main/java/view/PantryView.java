@@ -158,13 +158,12 @@ public final class PantryView extends JPanel {
         final JPanel controls = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         if (updateController != null) {
             controls.add(itemButton(table, "Mark enough",
-                    key -> updateController.execute(key, StockLevel.ENOUGH), STOCK_UPDATE_ERROR));
+                    key -> updateStockLevel(updateController, key, StockLevel.ENOUGH)));
             controls.add(itemButton(table, "Mark running low",
-                    key -> updateController.execute(key, StockLevel.LOW), STOCK_UPDATE_ERROR));
+                    key -> updateStockLevel(updateController, key, StockLevel.LOW)));
         }
         if (removeController != null) {
-            controls.add(itemButton(table, "Remove", removeController::execute,
-                    "Could not remove the fridge item."));
+            controls.add(itemButton(table, "Remove", removeController::execute));
         }
 
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
@@ -177,15 +176,14 @@ public final class PantryView extends JPanel {
         return controls;
     }
 
-    private JButton itemButton(JTable table, String label, Consumer<String> action,
-                               String failureMessage) {
+    private JButton itemButton(JTable table, String label, Consumer<String> action) {
         final JButton button = new JButton(label);
         button.setEnabled(false);
-        button.addActionListener(event -> applyToSelectedItem(table, action, failureMessage));
+        button.addActionListener(event -> applyToSelectedItem(table, action));
         return button;
     }
 
-    private void applyToSelectedItem(JTable table, Consumer<String> action, String failureMessage) {
+    private void applyToSelectedItem(JTable table, Consumer<String> action) {
         final int selection = table.getSelectedRow();
         if (selection < 0) {
             return;
@@ -193,11 +191,15 @@ public final class PantryView extends JPanel {
 
         final int row = table.convertRowIndexToModel(selection);
         final String ingredientKey = tableModel.getItem(row).ingredientKey();
+        action.accept(ingredientKey);
+    }
+
+    private void updateStockLevel(UpdateStockLevelController controller, String key, StockLevel level) {
         try {
-            action.accept(ingredientKey);
+            controller.execute(key, level);
         }
         catch (IllegalStateException exception) {
-            statusLabel.setText(failureMessage);
+            statusLabel.setText(STOCK_UPDATE_ERROR);
         }
     }
 

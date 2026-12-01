@@ -59,10 +59,10 @@ public final class RemovePantryItemInteractor implements RemovePantryItemInputBo
             return;
         }
         presenter.prepareSuccessView(new RemovePantryItemOutputData(
-                item.getName().getDisplayName(), "", false));
+                item.getName().getDisplayName(), item.getName().getKey(), "", false));
     }
 
     private void prepareFailure(String message) {
-        presenter.prepareFailView(new RemovePantryItemOutputData(null, message, true));
+        presenter.prepareFailView(new RemovePantryItemOutputData(null, null, message, true));
     }
 }
