@@ -20,7 +20,10 @@ import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
+import java.awt.Component;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.Insets;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
@@ -49,6 +52,7 @@ public final class RecipeSearchView extends JPanel implements SearchRecipesViewM
     private static final int KEYWORD_FIELD_COLUMNS = 20;
     private static final int LAYOUT_GAP = 8;
     private static final int PAGE_PADDING = 12;
+    private static final int ROW_PADDING = 4;
 
     private final SearchRecipesViewModel viewModel;
     private final RecipeDetailView detailView;
@@ -219,7 +223,11 @@ public final class RecipeSearchView extends JPanel implements SearchRecipesViewM
 
     private void setOpenButtonsEnabled(boolean enabled) {
         for (JButton button : openButtons) {
-            button.setEnabled(enabled && viewRecipeController != null);
+            final boolean rowEnabled = enabled && viewRecipeController != null;
+            button.setEnabled(rowEnabled);
+            for (Component child : button.getComponents()) {
+                child.setEnabled(rowEnabled);
+            }
         }
     }
 
@@ -229,15 +237,18 @@ public final class RecipeSearchView extends JPanel implements SearchRecipesViewM
         openButtons.clear();
         message.setText(state.getMessage().isEmpty() ? " " : state.getMessage());
         for (RecipeSearchResultViewData result : state.getResults()) {
-            final JPanel row = new JPanel(new BorderLayout(LAYOUT_GAP, LAYOUT_GAP));
+            final JButton row = new JButton();
+            row.setLayout(new BorderLayout(LAYOUT_GAP, LAYOUT_GAP));
+            row.setMargin(new Insets(ROW_PADDING, ROW_PADDING, ROW_PADDING, ROW_PADDING));
             final RecipeImageView image = new RecipeImageView(THUMBNAIL_WIDTH, THUMBNAIL_HEIGHT);
+            image.setOpaque(false);
             row.add(image, BorderLayout.WEST);
-            final JPanel nameCell = new JPanel(new FlowLayout(FlowLayout.LEADING));
-            final JButton open = new JButton(result.getName());
-            open.addActionListener(event -> openRecipe(result.getId()));
-            openButtons.add(open);
-            nameCell.add(open);
-            row.add(nameCell, BorderLayout.CENTER);
+            row.add(new JLabel(result.getName()), BorderLayout.CENTER);
+            row.getAccessibleContext().setAccessibleName(result.getName());
+            row.setAlignmentX(Component.LEFT_ALIGNMENT);
+            row.setMaximumSize(new Dimension(Integer.MAX_VALUE, row.getPreferredSize().height));
+            row.addActionListener(event -> openRecipe(result.getId()));
+            openButtons.add(row);
             results.add(row);
             image.setImage(toUri(result.getThumbnailUrl()));
         }
