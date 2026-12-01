@@ -27,6 +27,7 @@ import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
+import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Container;
@@ -92,6 +93,33 @@ class AppBuilderTest {
         assertInstanceOf(PantryView.class, fridgePage);
         assertTrue(tableContains((Container) fridgePage, "Milk"));
         assertEquals(1, fridgeTable((Container) fridgePage).getRowCount());
+    }
+
+    @Test
+    void stockChangeFromFridgeNavigationUpdatesTheSharedPantryFile() throws Exception {
+        final Path file = dataFolder.resolve("pantry.json");
+        final IngredientName milk = IngredientName.fromRawName("Milk");
+        final Pantry pantry = new Pantry();
+        pantry.add(new PantryItem(milk, null, StockLevel.ENOUGH));
+        new FilePantryDataAccessObject(file).savePantry(pantry);
+
+        SwingUtilities.invokeAndWait(() -> {
+            final JPanel panel = new AppBuilder(dataFolder)
+                    .addRecipesPlaceholder().addFridgeView().buildMainPanel();
+            navButton(panel, "Fridge").doClick(0);
+            final PantryView view = assertInstanceOf(PantryView.class, visiblePage(panel));
+            final JTable table = fridgeTable(view);
+            assertEquals("Enough", table.getValueAt(0, 2));
+            table.setRowSelectionInterval(0, 0);
+            final JButton low = assertInstanceOf(JButton.class,
+                    findVisible(view, child -> child instanceof JButton button
+                            && "Mark running low".equals(button.getText())));
+            low.doClick(0);
+            assertEquals("Running low", table.getValueAt(0, 2));
+        });
+
+        final Pantry reloaded = new FilePantryDataAccessObject(file).loadPantry();
+        assertEquals(StockLevel.LOW, reloaded.find(milk).orElseThrow().getStockLevel());
     }
 
     @Test

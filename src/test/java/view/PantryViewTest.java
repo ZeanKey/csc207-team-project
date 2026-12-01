@@ -1,6 +1,7 @@
 package view;
 
 import java.awt.BorderLayout;
+import java.awt.Component;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -8,7 +9,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 
+import javax.swing.JButton;
 import javax.swing.JLabel;
+import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.SwingUtilities;
@@ -21,9 +24,12 @@ import entity.StockLevel;
 import interface_adapter.load_pantry.LoadPantryController;
 import interface_adapter.load_pantry.LoadPantryPresenter;
 import interface_adapter.pantry.PantryViewModel;
+import interface_adapter.update_stock_level.UpdateStockLevelController;
+import interface_adapter.update_stock_level.UpdateStockLevelPresenter;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import use_case.load_pantry.LoadPantryInteractor;
+import use_case.update_stock_level.UpdateStockLevelInteractor;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -51,9 +57,7 @@ class PantryViewTest {
 
         SwingUtilities.invokeAndWait(() -> {
             final PantryView view = buildView(dao);
-            final BorderLayout layout = (BorderLayout) view.getLayout();
-            final JScrollPane scroll = (JScrollPane) layout.getLayoutComponent(BorderLayout.CENTER);
-            final JTable table = (JTable) scroll.getViewport().getView();
+            final JTable table = table(view);
 
             view.onShown();
 
@@ -90,14 +94,104 @@ class PantryViewTest {
         });
     }
 
+    @Test
+    void stockButtonsUpdateTheSelectedRowAndSaveBothLevels() throws Exception {
+        final Path file = directory.resolve("pantry.json");
+        final FilePantryDataAccessObject dao = new FilePantryDataAccessObject(file);
+        final IngredientName milk = IngredientName.fromRawName("Fresh_Milk");
+        final IngredientName garlic = IngredientName.fromRawName("Garlic");
+        final Pantry inventory = new Pantry();
+        inventory.add(new PantryItem(milk, LocalDate.now(CLOCK), StockLevel.ENOUGH));
+        inventory.add(new PantryItem(garlic, null, StockLevel.ENOUGH));
+        dao.savePantry(inventory);
+
+        SwingUtilities.invokeAndWait(() -> {
+            final PantryView view = buildStockView(dao);
+            final JTable table = table(view);
+            final JButton low = stockButton(view, "Mark running low");
+            final JButton enough = stockButton(view, "Mark enough");
+            view.onShown();
+            assertFalse(low.isEnabled());
+            assertFalse(enough.isEnabled());
+
+            table.setRowSelectionInterval(0, 0);
+            assertTrue(low.isEnabled());
+            low.doClick(0);
+            assertEquals("Running low", table.getValueAt(0, 2));
+            assertEquals("Enough", table.getValueAt(1, 2));
+            final Pantry reloaded = new FilePantryDataAccessObject(file).loadPantry();
+            assertEquals(StockLevel.LOW, reloaded.find(milk).orElseThrow().getStockLevel());
+            assertEquals(StockLevel.ENOUGH, reloaded.find(garlic).orElseThrow().getStockLevel());
+
+            table.setRowSelectionInterval(0, 0);
+            enough.doClick(0);
+            assertEquals("Enough", table.getValueAt(0, 2));
+            assertEquals(StockLevel.ENOUGH, dao.loadPantry().find(milk).orElseThrow().getStockLevel());
+        });
+    }
+
+    @Test
+    void showsTheErrorIfTheSelectedItemIsNoLongerInTheSavedInventory() throws Exception {
+        final FilePantryDataAccessObject dao =
+                new FilePantryDataAccessObject(directory.resolve("pantry.json"));
+        final Pantry inventory = new Pantry();
+        inventory.add(new PantryItem(IngredientName.fromRawName("Milk"), null, StockLevel.ENOUGH));
+        dao.savePantry(inventory);
+
+        SwingUtilities.invokeAndWait(() -> {
+            final PantryView view = buildStockView(dao);
+            final JTable table = table(view);
+            view.onShown();
+            table.setRowSelectionInterval(0, 0);
+            dao.savePantry(new Pantry());
+
+            stockButton(view, "Mark running low").doClick(0);
+
+            assertEquals("Ingredient is not in the pantry.", statusLabel(view).getText());
+            assertEquals("Enough", table.getValueAt(0, 2));
+            assertTrue(dao.loadPantry().sortedByExpiry().isEmpty());
+        });
+    }
+
     private static PantryView buildView(FilePantryDataAccessObject dao) {
         final PantryViewModel model = new PantryViewModel();
-        final LoadPantryController controller = new LoadPantryController(
+        return new PantryView(model, loadController(dao, model));
+    }
+
+    private static PantryView buildStockView(FilePantryDataAccessObject dao) {
+        final PantryViewModel model = new PantryViewModel();
+        final UpdateStockLevelController update = new UpdateStockLevelController(
+                new UpdateStockLevelInteractor(dao, new UpdateStockLevelPresenter(model)));
+        return new PantryView(model, loadController(dao, model), update);
+    }
+
+    private static LoadPantryController loadController(
+            FilePantryDataAccessObject dao, PantryViewModel model) {
+        return new LoadPantryController(
                 new LoadPantryInteractor(dao, new LoadPantryPresenter(model), CLOCK));
-        return new PantryView(model, controller);
+    }
+
+    private static JTable table(PantryView view) {
+        final JScrollPane scroll = (JScrollPane) part(view, BorderLayout.CENTER);
+        return (JTable) scroll.getViewport().getView();
+    }
+
+    private static JButton stockButton(PantryView view, String label) {
+        final JPanel header = (JPanel) part(view, BorderLayout.NORTH);
+        final JPanel controls = (JPanel) part(header, BorderLayout.EAST);
+        for (Component component : controls.getComponents()) {
+            if (component instanceof JButton button && label.equals(button.getText())) {
+                return button;
+            }
+        }
+        throw new AssertionError("No stock button with label: " + label);
     }
 
     private static JLabel statusLabel(PantryView view) {
-        return (JLabel) ((BorderLayout) view.getLayout()).getLayoutComponent(BorderLayout.SOUTH);
+        return (JLabel) part(view, BorderLayout.SOUTH);
+    }
+
+    private static Component part(JPanel panel, String position) {
+        return ((BorderLayout) panel.getLayout()).getLayoutComponent(position);
     }
 }

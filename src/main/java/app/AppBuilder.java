@@ -22,6 +22,8 @@ import interface_adapter.remove_planned_meal.RemovePlannedMealPresenter;
 import interface_adapter.shopping_list.ShoppingListViewModel;
 import interface_adapter.toggle_bought.ToggleBoughtController;
 import interface_adapter.toggle_bought.ToggleBoughtPresenter;
+import interface_adapter.update_stock_level.UpdateStockLevelController;
+import interface_adapter.update_stock_level.UpdateStockLevelPresenter;
 import use_case.generate_shopping_list.DefaultShoppingNeedPolicy;
 import use_case.generate_shopping_list.GenerateShoppingListInteractor;
 import use_case.load_meal_plan.LoadMealPlanInteractor;
@@ -30,6 +32,7 @@ import use_case.load_shopping_list.LoadShoppingListInteractor;
 import use_case.move_planned_meal.MovePlannedMealInteractor;
 import use_case.remove_planned_meal.RemovePlannedMealInteractor;
 import use_case.toggle_bought.ToggleBoughtInteractor;
+import use_case.update_stock_level.UpdateStockLevelInteractor;
 import view.MealPlanView;
 import view.NavigationBar;
 import view.PantryView;
@@ -118,7 +121,10 @@ public class AppBuilder {
                         pantryDataAccess,
                         new LoadPantryPresenter(viewModel),
                         Clock.systemDefaultZone()));
-        final PantryView view = new PantryView(viewModel, loadController);
+        final UpdateStockLevelController updateController =
+                new UpdateStockLevelController(new UpdateStockLevelInteractor(
+                        pantryDataAccess, new UpdateStockLevelPresenter(viewModel)));
+        final PantryView view = new PantryView(viewModel, loadController, updateController);
         return addPage("Fridge", FRIDGE_VIEW_NAME, view, view::onShown);
     }
 
