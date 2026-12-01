@@ -1,5 +1,7 @@
 package entity;
 
+import java.util.Objects;
+
 public class RecipeIngredient {
     private IngredientName name;
     private String measure;
@@ -35,5 +37,33 @@ public class RecipeIngredient {
      */
     public IngredientName getName() {
         return this.name;
+    }
+
+    /**
+     * Compares the ingredient name and the measure.
+     *
+     * @param other the object to compare with
+     * @return true if other is an ingredient with the same name and measure
+     */
+    @Override
+    public boolean equals(Object other) {
+        if (this == other) {
+            return true;
+        }
+        if (!(other instanceof RecipeIngredient)) {
+            return false;
+        }
+        final RecipeIngredient that = (RecipeIngredient) other;
+        return Objects.equals(name, that.name) && Objects.equals(measure, that.measure);
+    }
+
+    /**
+     * Returns a hash code consistent with {@link #equals(Object)}.
+     *
+     * @return the hash code
+     */
+    @Override
+    public int hashCode() {
+        return Objects.hash(name, measure);
     }
 }
