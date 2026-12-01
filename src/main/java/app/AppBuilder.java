@@ -4,6 +4,8 @@ import data_access.FileCookingLogDataAccessObject;
 import data_access.FileMealPlanDataAccessObject;
 import data_access.FilePantryDataAccessObject;
 import data_access.FileShoppingListDataAccessObject;
+import data_access.IngredientAliasDataAccessObject;
+import entity.IngredientName;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.generate_shopping_list.GenerateShoppingListController;
 import interface_adapter.generate_shopping_list.GenerateShoppingListPresenter;
@@ -47,6 +49,8 @@ import javax.swing.SwingConstants;
 import javax.swing.WindowConstants;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.time.Clock;
 
@@ -83,11 +87,15 @@ public class AppBuilder {
     /**
      * Creates a builder whose pages read and save their files in the given
      * folder: {@code mealplans.json}, {@code pantry.json} and
-     * {@code shopping_list.json} and {@code cooking_log.json}.
+     * {@code shopping_list.json} and {@code cooking_log.json}. It first
+     * installs the bundled ingredient aliases, so every page compares
+     * ingredient names the same way.
      *
      * @param dataFolder the folder for the data files, usually {@code data}
+     * @throws java.io.UncheckedIOException if the alias file cannot be read
      */
     public AppBuilder(Path dataFolder) {
+        installIngredientAliases();
         mealPlanDataAccess = new FileMealPlanDataAccessObject(
                 dataFolder.resolve("mealplans.json"));
         pantryDataAccess = new FilePantryDataAccessObject(
@@ -194,6 +202,23 @@ public class AppBuilder {
         final CookingScreens view = new CookingScreens(mealPlanDataAccess,
                 pantryDataAccess, cookingLogDataAccess, Clock.systemDefaultZone());
         return addPage("Cook", COOK_VIEW_NAME, view, view::onShown);
+    }
+
+    /**
+     * Reads the bundled ingredient aliases and gives them to IngredientName,
+     * before any page creates a name.
+     *
+     * @throws UncheckedIOException if the alias file cannot be read
+     */
+    private static void installIngredientAliases() {
+        try {
+            IngredientName.installAliases(
+                    new IngredientAliasDataAccessObject().loadAliases());
+        }
+        catch (IOException exception) {
+            throw new UncheckedIOException(
+                    "Could not load the ingredient aliases", exception);
+        }
     }
 
     /**
