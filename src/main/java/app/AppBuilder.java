@@ -17,6 +17,8 @@ import interface_adapter.meal_plan.MealPlanViewModel;
 import interface_adapter.move_planned_meal.MovePlannedMealController;
 import interface_adapter.move_planned_meal.MovePlannedMealPresenter;
 import interface_adapter.pantry.PantryViewModel;
+import interface_adapter.remove_pantry_item.RemovePantryItemController;
+import interface_adapter.remove_pantry_item.RemovePantryItemPresenter;
 import interface_adapter.remove_planned_meal.RemovePlannedMealController;
 import interface_adapter.remove_planned_meal.RemovePlannedMealPresenter;
 import interface_adapter.shopping_list.ShoppingListViewModel;
@@ -30,6 +32,7 @@ import use_case.load_meal_plan.LoadMealPlanInteractor;
 import use_case.load_pantry.LoadPantryInteractor;
 import use_case.load_shopping_list.LoadShoppingListInteractor;
 import use_case.move_planned_meal.MovePlannedMealInteractor;
+import use_case.remove_pantry_item.RemovePantryItemInteractor;
 import use_case.remove_planned_meal.RemovePlannedMealInteractor;
 import use_case.toggle_bought.ToggleBoughtInteractor;
 import use_case.update_stock_level.UpdateStockLevelInteractor;
@@ -124,7 +127,11 @@ public class AppBuilder {
         final UpdateStockLevelController updateController =
                 new UpdateStockLevelController(new UpdateStockLevelInteractor(
                         pantryDataAccess, new UpdateStockLevelPresenter(viewModel)));
-        final PantryView view = new PantryView(viewModel, loadController, updateController);
+        final RemovePantryItemController removeController =
+                new RemovePantryItemController(new RemovePantryItemInteractor(
+                        pantryDataAccess, new RemovePantryItemPresenter(viewModel)));
+        final PantryView view =
+                new PantryView(viewModel, loadController, updateController, removeController);
         return addPage("Fridge", FRIDGE_VIEW_NAME, view, view::onShown);
     }
 

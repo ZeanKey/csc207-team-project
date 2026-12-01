@@ -23,6 +23,7 @@ import view.ShoppingListView;
 
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
+import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -120,6 +121,78 @@ class AppBuilderTest {
 
         final Pantry reloaded = new FilePantryDataAccessObject(file).loadPantry();
         assertEquals(StockLevel.LOW, reloaded.find(milk).orElseThrow().getStockLevel());
+    }
+
+    @Test
+    void removingFromFridgeUpdatesTheTableAndSurvivesReopeningTheApp() throws Exception {
+        final Path file = dataFolder.resolve("pantry.json");
+        final IngredientName tomatoes = IngredientName.fromRawName("Tomatoes");
+        final IngredientName garlic = IngredientName.fromRawName("Garlic");
+        final Pantry pantry = new Pantry();
+        pantry.add(new PantryItem(tomatoes, LocalDate.now().plusDays(2), StockLevel.ENOUGH));
+        pantry.add(new PantryItem(garlic, null, StockLevel.LOW));
+        new FilePantryDataAccessObject(file).savePantry(pantry);
+
+        SwingUtilities.invokeAndWait(() -> {
+            final JPanel panel = new AppBuilder(dataFolder)
+                    .addRecipesPlaceholder().addFridgeView().buildMainPanel();
+            navButton(panel, "Fridge").doClick(0);
+            final PantryView view = assertInstanceOf(PantryView.class, visiblePage(panel));
+            final JTable table = fridgeTable(view);
+            final JButton remove = removeButton(view);
+            assertEquals("Tomatoes", table.getValueAt(0, 0));
+            assertFalse(remove.isEnabled());
+
+            table.setRowSelectionInterval(0, 0);
+            assertTrue(remove.isEnabled());
+            remove.doClick(0);
+            assertEquals(1, table.getRowCount());
+            assertEquals("Garlic", table.getValueAt(0, 0));
+            assertFalse(remove.isEnabled());
+
+            final JPanel reopened = new AppBuilder(dataFolder).addFridgeView().buildMainPanel();
+            final PantryView reopenedFridge = assertInstanceOf(PantryView.class,
+                    visiblePage(reopened));
+            assertEquals(1, fridgeTable(reopenedFridge).getRowCount());
+            assertEquals("Garlic", fridgeTable(reopenedFridge).getValueAt(0, 0));
+        });
+
+        final Pantry reloaded = new FilePantryDataAccessObject(file).loadPantry();
+        assertTrue(reloaded.find(IngredientName.fromRawName("Tomato")).isEmpty());
+        assertEquals(StockLevel.LOW, reloaded.find(garlic).orElseThrow().getStockLevel());
+    }
+
+    @Test
+    void removingAnItemThatIsAlreadyGoneDisplaysTheError() throws Exception {
+        final FilePantryDataAccessObject dao =
+                new FilePantryDataAccessObject(dataFolder.resolve("pantry.json"));
+        final IngredientName milk = IngredientName.fromRawName("Milk");
+        final IngredientName garlic = IngredientName.fromRawName("Garlic");
+        final Pantry pantry = new Pantry();
+        pantry.add(new PantryItem(milk, LocalDate.now(), StockLevel.ENOUGH));
+        pantry.add(new PantryItem(garlic, null, StockLevel.LOW));
+        dao.savePantry(pantry);
+
+        SwingUtilities.invokeAndWait(() -> {
+            final JPanel panel = new AppBuilder(dataFolder).addFridgeView().buildMainPanel();
+            final PantryView view = assertInstanceOf(PantryView.class, visiblePage(panel));
+            final JTable table = fridgeTable(view);
+            table.setRowSelectionInterval(0, 0);
+            pantry.remove(milk);
+            dao.savePantry(pantry);
+
+            removeButton(view).doClick(0);
+
+            final JLabel status = assertInstanceOf(JLabel.class, part(view, BorderLayout.SOUTH));
+            assertEquals("Ingredient is not in the pantry.", status.getText());
+            assertEquals(2, table.getRowCount());
+            assertTrue(dao.loadPantry().find(garlic).isPresent());
+        });
+    }
+
+    private static JButton removeButton(PantryView view) {
+        return assertInstanceOf(JButton.class, findVisible(view, child -> child instanceof JButton button
+                && "Remove".equals(button.getText())));
     }
 
     @Test
