@@ -51,12 +51,15 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
 import javax.swing.WindowConstants;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Window;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
 import java.util.function.BiConsumer;
 
 /**
@@ -128,16 +131,16 @@ public class AppBuilder {
     }
 
     /**
-     * Adds the Fridge page with an optional catalog for adding ingredients.
+     * Adds the Fridge page with a catalog loaded when the user opens Add.
      *
-     * @param catalog the source used for suggestions and validation
+     * @param loadCatalog loads the catalog used for suggestions and validation
      * @return this builder
      */
-    public AppBuilder addFridgeView(FridgeIngredientCatalog catalog) {
-        return addFridgeView(catalog, AddPantryItemDialog::open);
+    public AppBuilder addFridgeView(Callable<FridgeIngredientCatalog> loadCatalog) {
+        return addFridgeView(loadCatalog, AddPantryItemDialog::open);
     }
 
-    AppBuilder addFridgeView(FridgeIngredientCatalog catalog,
+    AppBuilder addFridgeView(Callable<FridgeIngredientCatalog> loadCatalog,
                              BiConsumer<AddPantryItemDialog, Window> openDialog) {
         final PantryViewModel viewModel = new PantryViewModel();
         final LoadPantryController loadController =
@@ -149,10 +152,43 @@ public class AppBuilder {
                 new UpdateStockLevelController(new UpdateStockLevelInteractor(
                         pantryDataAccess, new UpdateStockLevelPresenter(viewModel)));
         final PantryView view = new PantryView(viewModel, loadController, updateController);
-        if (catalog != null) {
-            view.enableAdding(() -> showAddIngredient(view, catalog, openDialog));
+        if (loadCatalog != null) {
+            view.enableAdding(() -> loadCatalogAndOpen(view, viewModel, loadCatalog, openDialog));
         }
         return addPage("Fridge", FRIDGE_VIEW_NAME, view, view::onShown);
+    }
+
+    private void loadCatalogAndOpen(PantryView view, PantryViewModel viewModel,
+                                    Callable<FridgeIngredientCatalog> loadCatalog,
+                                    BiConsumer<AddPantryItemDialog, Window> openDialog) {
+        view.setAddLoading(true);
+        new SwingWorker<FridgeIngredientCatalog, Void>() {
+            @Override
+            protected FridgeIngredientCatalog doInBackground() throws Exception {
+                return loadCatalog.call();
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    final FridgeIngredientCatalog catalog = get();
+                    if (view.isVisible()) {
+                        viewModel.showError("");
+                        showAddIngredient(view, catalog, openDialog);
+                    }
+                }
+                catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                    viewModel.showError("Could not load the ingredient catalog. Try Add again.");
+                }
+                catch (ExecutionException exception) {
+                    viewModel.showError("Could not load the ingredient catalog. Try Add again.");
+                }
+                finally {
+                    view.setAddLoading(false);
+                }
+            }
+        }.execute();
     }
 
     private void showAddIngredient(PantryView view, FridgeIngredientCatalog catalog,

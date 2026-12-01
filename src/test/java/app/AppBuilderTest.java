@@ -41,6 +41,8 @@ import java.time.temporal.TemporalAdjusters;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -147,39 +149,58 @@ class AppBuilderTest {
 
         final Path file = dataFolder.resolve("pantry.json");
         final FilePantryDataAccessObject dao = new FilePantryDataAccessObject(file);
+        final CompletableFuture<Void> submitted = new CompletableFuture<>();
+        final CompletableFuture<PantryView> fridge = new CompletableFuture<>();
         SwingUtilities.invokeAndWait(() -> {
             final JPanel panel = new AppBuilder(dataFolder).addRecipesPlaceholder()
-                    .addFridgeView(catalog, (dialog, owner) -> {
-                        final JLabel label = assertInstanceOf(JLabel.class, findVisible(dialog,
-                                child -> child instanceof JLabel candidate
-                                        && "Search ingredients".equals(candidate.getText())));
-                        final JTextField query = assertInstanceOf(JTextField.class, label.getLabelFor());
-                        final JList<?> choices = assertInstanceOf(JList.class,
-                                findVisible(dialog, child -> child instanceof JList<?>));
-                        final JButton save = visibleButton(dialog, "Save");
+                    .addFridgeView(() -> {
+                        assertFalse(SwingUtilities.isEventDispatchThread());
+                        return catalog;
+                    }, (dialog, owner) -> {
+                        try {
+                            assertTrue(SwingUtilities.isEventDispatchThread());
+                            final JLabel label = assertInstanceOf(JLabel.class, findVisible(dialog,
+                                    child -> child instanceof JLabel candidate
+                                            && "Search ingredients".equals(candidate.getText())));
+                            final JTextField query = assertInstanceOf(JTextField.class, label.getLabelFor());
+                            final JList<?> choices = assertInstanceOf(JList.class,
+                                    findVisible(dialog, child -> child instanceof JList<?>));
+                            final JButton save = visibleButton(dialog, "Save");
 
-                        query.setText("unknown");
-                        assertFalse(save.isEnabled());
-                        query.setText("mil");
-                        assertEquals("Milk", choices.getModel().getElementAt(0));
-                        choices.setSelectedIndex(0);
+                            query.setText("unknown");
+                            assertFalse(save.isEnabled());
+                            query.setText("mil");
+                            assertEquals("Milk", choices.getModel().getElementAt(0));
+                            choices.setSelectedIndex(0);
 
-                        known.clear();
-                        save.doClick(0);
-                        assertNotNull(findVisible(dialog, child -> child instanceof JLabel feedback
-                                && "Unknown ingredient. Choose from the suggestions."
-                                        .equals(feedback.getText())));
-                        assertTrue(dao.loadPantry().sortedByExpiry().isEmpty());
+                            known.clear();
+                            save.doClick(0);
+                            assertNotNull(findVisible(dialog, child -> child instanceof JLabel feedback
+                                    && "Unknown ingredient. Choose from the suggestions."
+                                            .equals(feedback.getText())));
+                            assertTrue(dao.loadPantry().sortedByExpiry().isEmpty());
 
-                        known.add(milk);
-                        save.doClick(0);
+                            known.add(milk);
+                            save.doClick(0);
+                            submitted.complete(null);
+                        }
+                        catch (AssertionError | RuntimeException exception) {
+                            submitted.completeExceptionally(exception);
+                        }
                     }).buildMainPanel();
             navButton(panel, "Fridge").doClick(0);
             final PantryView view = assertInstanceOf(PantryView.class, visiblePage(panel));
             assertEquals(0, fridgeTable(view).getRowCount());
 
-            visibleButton(view, "Add").doClick(0);
-
+            final JButton add = visibleButton(view, "Add");
+            add.doClick(0);
+            assertFalse(add.isEnabled());
+            fridge.complete(view);
+        });
+        submitted.get(5, TimeUnit.SECONDS);
+        final PantryView view = fridge.join();
+        SwingUtilities.invokeAndWait(() -> {
+            assertTrue(visibleButton(view, "Add").isEnabled());
             assertEquals(1, fridgeTable(view).getRowCount());
             assertEquals("Milk", fridgeTable(view).getValueAt(0, 0));
             assertEquals("Enough", fridgeTable(view).getValueAt(0, 2));

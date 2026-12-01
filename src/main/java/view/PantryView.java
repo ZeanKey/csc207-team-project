@@ -102,6 +102,16 @@ public final class PantryView extends JPanel {
     }
 
     /**
+     * Shows that the ingredient catalog is loading and prevents repeated requests.
+     *
+     * @param loading whether a catalog request is in progress
+     */
+    public void setAddLoading(boolean loading) {
+        addButton.setEnabled(!loading);
+        addButton.setText(loading ? "Loading ingredients…" : "Add");
+    }
+
+    /**
      * Reloads the inventory whenever the fridge page becomes visible.
      */
     public void onShown() {
