@@ -1,6 +1,7 @@
 package data_access;
 
 import java.io.IOException;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -155,6 +156,77 @@ class FileMealPlanDataAccessObjectTest {
         final FileMealPlanDataAccessObject dataAccess = new FileMealPlanDataAccessObject(filePath);
 
         assertNull(dataAccess.getMealPlan(WEEK_A));
+    }
+
+    @Test
+    void roundTripKeepsCategoryAreaInstructionsAndThumbnail() {
+        final Path filePath = tempDirectory.resolve("mealplans.json");
+        final URI picture = URI.create("https://example.com/pasta.jpg");
+        final PlannedMeal pasta = PlannedMeal.restore(
+                "52771", "Spicy Arrabiata Penne", "Vegetarian", "Italian",
+                "Boil the pasta.", picture,
+                List.of(ingredient("garlic", "3 cloves")), true);
+        final MealPlan plan = new MealPlan(WEEK_A);
+        plan.assign(MONDAY_DINNER, pasta);
+
+        new FileMealPlanDataAccessObject(filePath).saveMealPlan(plan);
+        final PlannedMeal loaded = new FileMealPlanDataAccessObject(filePath)
+                .getMealPlan(WEEK_A).getMeals().get(MONDAY_DINNER);
+
+        assertEquals("Vegetarian", loaded.getCategory());
+        assertEquals("Italian", loaded.getArea());
+        assertEquals("Boil the pasta.", loaded.getInstructions());
+        assertEquals(picture, loaded.getThumbnail());
+        assertTrue(loaded.isCooked());
+        assertEquals(pasta, loaded);
+    }
+
+    @Test
+    void loadsOldFormatJsonWithNullSnapshotFields() throws IOException {
+        final Path filePath = tempDirectory.resolve("mealplans.json");
+        Files.writeString(filePath,
+                "{\"weeks\": {\"2026-11-23\": [{"
+                        + "\"day\": \"MONDAY\", \"mealType\": \"DINNER\", "
+                        + "\"recipeId\": \"52771\", "
+                        + "\"recipeName\": \"Spicy Arrabiata Penne\", "
+                        + "\"cooked\": true, "
+                        + "\"ingredients\": [{\"name\": \"garlic\", "
+                        + "\"measure\": \"3 cloves\"}]"
+                        + "}]}}",
+                StandardCharsets.UTF_8);
+
+        final PlannedMeal loaded = new FileMealPlanDataAccessObject(filePath)
+                .getMealPlan(WEEK_A).getMeals().get(MONDAY_DINNER);
+
+        assertEquals("52771", loaded.getRecipeId());
+        assertEquals("Spicy Arrabiata Penne", loaded.getRecipeName());
+        assertTrue(loaded.isCooked());
+        assertNull(loaded.getCategory());
+        assertNull(loaded.getArea());
+        assertNull(loaded.getInstructions());
+        assertNull(loaded.getThumbnail());
+        assertEquals(1, loaded.getIngredients().size());
+        assertEquals("garlic",
+                loaded.getIngredients().get(0).getName().getDisplayName());
+    }
+
+    @Test
+    void roundTripKeepsNullSnapshotFieldsAsNull() {
+        final Path filePath = tempDirectory.resolve("mealplans.json");
+        final MealPlan plan = new MealPlan(WEEK_A);
+        plan.assign(MONDAY_DINNER, pastaMeal());
+
+        new FileMealPlanDataAccessObject(filePath).saveMealPlan(plan);
+        final PlannedMeal loaded = new FileMealPlanDataAccessObject(filePath)
+                .getMealPlan(WEEK_A).getMeals().get(MONDAY_DINNER);
+
+        assertNull(loaded.getCategory());
+        assertNull(loaded.getArea());
+        assertNull(loaded.getInstructions());
+        assertNull(loaded.getThumbnail());
+        assertFalse(loaded.isCooked());
+        assertSameIngredients(pastaMeal().getIngredients(),
+                loaded.getIngredients());
     }
 
     @Test
