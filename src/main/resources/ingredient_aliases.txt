@@ -1,0 +1,28 @@
+# Ingredient aliases used by entity.IngredientName.
+#
+# Each line is "alias = canonical name". Both sides are compared after
+# normalizing case, spaces and underscores, so "Tinned_Tomatos" matches the
+# first column too. Only list spellings of the same ingredient; related but
+# different ingredients (e.g. "Chopped Tomatoes" and "Tomato") must stay apart.
+# A canonical name must not itself appear as an alias.
+
+# Plurals
+Buns = Bun
+Chicken Breasts = Chicken Breast
+Eggs = Egg
+Lemons = Lemon
+Onions = Onion
+Tomatoes = Tomato
+Free-range Eggs, Beaten = Free-range Egg, Beaten
+
+# Spelling variants
+Chilli Powder = Chili Powder
+Tinned Tomatos = Canned Tomatoes
+Tinned Tomatoes = Canned Tomatoes
+
+# UK and US names
+Scallions = Spring Onions
+Courgettes = Zucchini
+Powdered Sugar = Icing Sugar
+All purpose flour = Plain Flour
+Minced Beef = Ground Beef

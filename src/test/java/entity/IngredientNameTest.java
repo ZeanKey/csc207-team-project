@@ -1,6 +1,10 @@
 package entity;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -105,5 +109,43 @@ class IngredientNameTest {
             assertEquals(alias.getValue(), IngredientName.fromRawName(alias.getValue()).getKey());
             assertEquals(alias.getValue(), IngredientName.fromRawName(alias.getKey()).getKey());
         }
+    }
+
+    @Test
+    void parsesAliasLinesIgnoringCommentsAndSpellingTest() {
+        Map<String, String> table = IngredientName.parseAliases(List.of(
+                "# comment", "", "  Tinned_Tomatos  =  Canned Tomatoes ", "Eggs=Egg"));
+
+        assertEquals(Map.of("tinned tomatos", "canned tomatoes", "eggs", "egg"), table);
+    }
+
+    @Test
+    void rejectsMalformedAliasLinesTest() {
+        assertThrows(IllegalStateException.class, () -> IngredientName.parseAliases(List.of("Eggs Egg")));
+        assertThrows(IllegalStateException.class, () -> IngredientName.parseAliases(List.of(" = Egg")));
+        assertThrows(IllegalStateException.class, () -> IngredientName.parseAliases(List.of("Eggs = ")));
+        assertThrows(IllegalStateException.class, () -> IngredientName.parseAliases(List.of("Egg = egg")));
+        assertThrows(IllegalStateException.class,
+                () -> IngredientName.parseAliases(List.of("Eggs = Egg", "EGGS = Egg")));
+        assertThrows(IllegalStateException.class,
+                () -> IngredientName.parseAliases(List.of("Tinned Tomatos = Tomatoes", "Tomatoes = Tomato")));
+    }
+
+    @Test
+    void missingAliasFileIsReportedTest() {
+        assertThrows(IllegalStateException.class, () -> IngredientName.loadAliases("/missing_aliases.txt"));
+        assertEquals(IngredientName.aliases(), IngredientName.loadAliases(IngredientName.ALIAS_FILE));
+    }
+
+    @Test
+    void unreadableAliasFileIsReportedTest() {
+        InputStream broken = new InputStream() {
+            @Override
+            public int read() throws IOException {
+                throw new IOException("disk error");
+            }
+        };
+
+        assertThrows(UncheckedIOException.class, () -> IngredientName.readAliases(broken, "broken"));
     }
 }

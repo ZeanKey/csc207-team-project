@@ -1,5 +1,11 @@
 package entity;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -9,31 +15,16 @@ import java.util.Map;
  *
  * <p>The key is built in two steps: the raw name is lower-cased and its
  * spaces and underscores are collapsed, then known aliases are replaced with
- * one canonical name (for example "Tomatoes" and "Tomato"). Only spellings of
+ * one canonical name (for example "Tomatoes" and "Tomato"). The aliases are
+ * part of what a name means, so they are read once from a data file bundled
+ * with the app ({@value #ALIAS_FILE}), the first time a name is created. Only spellings of
  * the same ingredient are aliases; related ingredients such as "Chopped
  * Tomatoes" and "Tomato" stay different. The display name is never changed.</p>
  */
 public final class IngredientName {
-    /**
-     * Normalized alias to normalized canonical name. A canonical name is never
-     * itself an alias, so normalizing a key again gives the same key.
-     */
-    private static final Map<String, String> ALIASES = Map.ofEntries(
-            Map.entry("buns", "bun"),
-            Map.entry("chicken breasts", "chicken breast"),
-            Map.entry("eggs", "egg"),
-            Map.entry("lemons", "lemon"),
-            Map.entry("onions", "onion"),
-            Map.entry("tomatoes", "tomato"),
-            Map.entry("free-range eggs, beaten", "free-range egg, beaten"),
-            Map.entry("chilli powder", "chili powder"),
-            Map.entry("tinned tomatos", "canned tomatoes"),
-            Map.entry("tinned tomatoes", "canned tomatoes"),
-            Map.entry("scallions", "spring onions"),
-            Map.entry("courgettes", "zucchini"),
-            Map.entry("powdered sugar", "icing sugar"),
-            Map.entry("all purpose flour", "plain flour"),
-            Map.entry("minced beef", "ground beef"));
+    static final String ALIAS_FILE = "/ingredient_aliases.txt";
+    private static final String COMMENT = "#";
+    private static final String SEPARATOR = "=";
 
     private final String displayName;
     private final String key;
@@ -83,19 +74,105 @@ public final class IngredientName {
     /**
      * Returns the alias table, for tests.
      *
-     * @return the unmodifiable map from alias to canonical name
+     * @return the unmodifiable map from normalized alias to normalized canonical name
      */
     static Map<String, String> aliases() {
-        return ALIASES;
+        return Aliases.TABLE;
+    }
+
+    /**
+     * Reads an alias file from the class path.
+     *
+     * @param resource the absolute resource name
+     * @return the unmodifiable map from normalized alias to normalized canonical name
+     * @throws IllegalStateException if the file is missing or invalid
+     */
+    static Map<String, String> loadAliases(String resource) {
+        final InputStream stream = IngredientName.class.getResourceAsStream(resource);
+        if (stream == null) {
+            throw new IllegalStateException("Ingredient alias file " + resource + " is missing");
+        }
+        return readAliases(stream, resource);
+    }
+
+    /**
+     * Reads and closes an alias file.
+     *
+     * @param stream the file's contents, in UTF-8
+     * @param name the file name used in error messages
+     * @return the unmodifiable map from normalized alias to normalized canonical name
+     * @throws UncheckedIOException if the stream cannot be read
+     * @throws IllegalStateException if the file is invalid
+     */
+    static Map<String, String> readAliases(InputStream stream, String name) {
+        try (stream) {
+            return parseAliases(new String(stream.readAllBytes(), StandardCharsets.UTF_8)
+                    .lines().toList());
+        }
+        catch (IOException exception) {
+            throw new UncheckedIOException("Could not read " + name, exception);
+        }
+    }
+
+    /**
+     * Parses alias lines of the form "alias = canonical name". Blank lines and
+     * lines starting with "#" are ignored.
+     *
+     * @param lines the lines of an alias file
+     * @return the unmodifiable map from normalized alias to normalized canonical name
+     * @throws IllegalStateException if a line is malformed, an alias is listed
+     *     twice, or a canonical name is also an alias
+     */
+    static Map<String, String> parseAliases(List<String> lines) {
+        final Map<String, String> table = new HashMap<>();
+        for (int i = 0; i < lines.size(); i++) {
+            final String line = lines.get(i).trim();
+            if (line.isEmpty() || line.startsWith(COMMENT)) {
+                continue;
+            }
+            final int separator = line.indexOf(SEPARATOR);
+            final String alias = separator < 0 ? "" : spelling(line.substring(0, separator));
+            final String canonical = separator < 0 ? "" : spelling(line.substring(separator + 1));
+            if (alias.isEmpty() || canonical.isEmpty() || alias.equals(canonical)) {
+                throw invalid(i, "expected \"alias = canonical name\"");
+            }
+            if (table.containsKey(alias)) {
+                throw invalid(i, "\"" + alias + "\" is listed twice");
+            }
+            table.put(alias, canonical);
+        }
+        for (String canonical : table.values()) {
+            if (table.containsKey(canonical)) {
+                throw new IllegalStateException("Ingredient alias \"" + canonical
+                        + "\" is used as a canonical name and as an alias");
+            }
+        }
+        return Map.copyOf(table);
+    }
+
+    private static IllegalStateException invalid(int index, String reason) {
+        return new IllegalStateException("Ingredient alias line " + (index + 1) + ": " + reason);
     }
 
     private static String normalize(String rawName) {
-        final String spelling = rawName
+        final String spelling = spelling(rawName);
+        return Aliases.TABLE.getOrDefault(spelling, spelling);
+    }
+
+    private static String spelling(String rawName) {
+        return rawName
                 .replace('_', ' ')
                 .replaceAll("\\s+", " ")
                 .trim()
                 .toLowerCase(Locale.ROOT);
-        return ALIASES.getOrDefault(spelling, spelling);
+    }
+
+    /**
+     * Holds the alias table, which the JVM loads once and thread-safely the
+     * first time a name is normalized (lazy holder idiom).
+     */
+    private static final class Aliases {
+        private static final Map<String, String> TABLE = loadAliases(ALIAS_FILE);
     }
 
     /*
