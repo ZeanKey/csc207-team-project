@@ -3,8 +3,8 @@ package entity;
 import java.util.Objects;
 
 public class RecipeIngredient {
-    private IngredientName name;
-    private String measure;
+    private final IngredientName name;
+    private final String measure;
 
     /*
     TODO
