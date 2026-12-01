@@ -3,6 +3,7 @@ package view;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.recipe_detail.RecipeDetailState;
 import interface_adapter.recipe_detail.RecipeDetailViewModel;
+import interface_adapter.recipe_detail.RecipeIngredientViewData;
 import org.junit.jupiter.api.Test;
 
 import javax.swing.JButton;
@@ -10,6 +11,7 @@ import javax.swing.SwingUtilities;
 import java.awt.Component;
 import java.awt.Container;
 import java.lang.reflect.InvocationTargetException;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -37,6 +39,27 @@ class RecipeDetailViewTest {
 
         assertTrue(back.isEnabled());
         assertEquals("recipes", viewManagerModel.getState());
+    }
+
+    @Test
+    void panelShowsNameAndIngredientsAndClearsWithoutRecipe()
+            throws InterruptedException, InvocationTargetException {
+        final RecipeDetailPanel[] panel = new RecipeDetailPanel[1];
+        final RecipeDetailState state = new RecipeDetailState();
+        state.setName("Soup");
+        state.setIngredients(List.of(new RecipeIngredientViewData("Onion", "2"),
+                new RecipeIngredientViewData("Salt", "")));
+        SwingUtilities.invokeAndWait(() -> {
+            panel[0] = new RecipeDetailPanel(100, 75);
+            panel[0].display(state);
+        });
+
+        assertEquals("Soup", panel[0].getShownName());
+        assertEquals("2 Onion\nSalt", panel[0].getShownIngredients());
+
+        SwingUtilities.invokeAndWait(() -> panel[0].display(new RecipeDetailState()));
+        assertEquals("", panel[0].getShownName());
+        assertEquals("", panel[0].getShownIngredients());
     }
 
     private static JButton findButton(Container container, String text) {
