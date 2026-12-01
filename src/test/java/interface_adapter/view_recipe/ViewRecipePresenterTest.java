@@ -3,9 +3,6 @@ package interface_adapter.view_recipe;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.recipe_detail.RecipeDetailState;
 import interface_adapter.recipe_detail.RecipeDetailViewModel;
-import interface_adapter.search_recipes.RecipeSearchResultViewData;
-import interface_adapter.search_recipes.SearchRecipesState;
-import interface_adapter.search_recipes.SearchRecipesViewModel;
 import org.junit.jupiter.api.Test;
 import use_case.view_recipe.RecipeIngredientOutputData;
 import use_case.view_recipe.ViewRecipeInputBoundary;
@@ -22,17 +19,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ViewRecipePresenterTest {
     private final RecipeDetailViewModel viewModel = new RecipeDetailViewModel();
-    private final SearchRecipesViewModel searchViewModel = new SearchRecipesViewModel();
     private final ViewManagerModel viewManagerModel = new ViewManagerModel();
+    private final List<String> errors = new ArrayList<>();
     private final ViewRecipePresenter presenter =
-            new ViewRecipePresenter(viewModel, searchViewModel, viewManagerModel);
+            new ViewRecipePresenter(viewModel, viewManagerModel, "saved recipes", errors::add);
     private final AtomicInteger notifications = new AtomicInteger();
-    private final AtomicInteger searchNotifications = new AtomicInteger();
     private final List<Object> pageSwitches = new ArrayList<>();
 
     ViewRecipePresenterTest() {
         viewModel.addListener(notifications::incrementAndGet);
-        searchViewModel.addListener(searchNotifications::incrementAndGet);
         viewManagerModel.addPropertyChangeListener(event -> pageSwitches.add(event.getNewValue()));
     }
 
@@ -53,7 +48,7 @@ class ViewRecipePresenterTest {
         assertEquals("Onion", state.getIngredients().get(0).getName());
         assertEquals("2", state.getIngredients().get(0).getMeasure());
         assertEquals("", state.getMessage());
-        assertEquals(SearchRecipesViewModel.VIEW_NAME, state.getReturnViewName());
+        assertEquals("saved recipes", state.getReturnViewName());
         assertEquals(1, notifications.get());
         assertEquals(RecipeDetailViewModel.VIEW_NAME, viewManagerModel.getState());
         assertEquals(List.of(RecipeDetailViewModel.VIEW_NAME), pageSwitches);
@@ -73,21 +68,14 @@ class ViewRecipePresenterTest {
     }
 
     @Test
-    void failureKeepsResultsAndStaysOnTheRecipesPage() {
-        final SearchRecipesState results = new SearchRecipesState();
-        results.setResults(List.of(new RecipeSearchResultViewData("meal:1", "Soup", "")));
-        searchViewModel.setState(results);
-        viewManagerModel.setState(SearchRecipesViewModel.VIEW_NAME);
+    void failureGoesToTheOpeningPageAndDoesNotSwitch() {
+        viewManagerModel.setState("saved recipes");
 
         presenter.prepareFailView("Please try again.");
 
-        final SearchRecipesState state = searchViewModel.getState();
-        assertEquals(1, state.getResults().size());
-        assertEquals("Soup", state.getResults().get(0).getName());
-        assertEquals("Please try again.", state.getMessage());
-        assertEquals(1, searchNotifications.get());
+        assertEquals(List.of("Please try again."), errors);
         assertEquals(0, notifications.get());
-        assertEquals(SearchRecipesViewModel.VIEW_NAME, viewManagerModel.getState());
+        assertEquals("saved recipes", viewManagerModel.getState());
         assertTrue(pageSwitches.isEmpty());
     }
 

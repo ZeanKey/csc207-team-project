@@ -5,6 +5,7 @@ import data_access.MealDbRecipeDataAccessObject;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.recipe_detail.RecipeDetailViewModel;
 import interface_adapter.search_recipes.SearchRecipesController;
+import interface_adapter.search_recipes.SearchRecipesOpenErrorTarget;
 import interface_adapter.search_recipes.SearchRecipesPresenter;
 import interface_adapter.search_recipes.SearchRecipesViewModel;
 import interface_adapter.view_recipe.ViewRecipeController;
@@ -53,7 +54,8 @@ public final class RecipeSearchDemo {
                     new SearchRecipesInteractor(recipes, new SearchRecipesPresenter(searchViewModel))));
             searchView.setViewRecipeController(new ViewRecipeController(
                     new ViewRecipeInteractor(recipes, snapshots, new ViewRecipePresenter(
-                            detailViewModel, searchViewModel, viewManagerModel))));
+                            detailViewModel, viewManagerModel, SearchRecipesViewModel.VIEW_NAME,
+                            new SearchRecipesOpenErrorTarget(searchViewModel)))));
             viewManager.addView(SearchRecipesViewModel.VIEW_NAME, searchView, () -> { });
             viewManager.addView(RecipeDetailViewModel.VIEW_NAME,
                     new RecipeDetailView(detailViewModel, viewManagerModel), () -> { });

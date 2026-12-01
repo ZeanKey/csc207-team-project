@@ -23,6 +23,7 @@ import interface_adapter.recipe_detail.RecipeDetailViewModel;
 import interface_adapter.remove_planned_meal.RemovePlannedMealController;
 import interface_adapter.remove_planned_meal.RemovePlannedMealPresenter;
 import interface_adapter.search_recipes.SearchRecipesController;
+import interface_adapter.search_recipes.SearchRecipesOpenErrorTarget;
 import interface_adapter.search_recipes.SearchRecipesPresenter;
 import interface_adapter.search_recipes.SearchRecipesViewModel;
 import interface_adapter.shopping_list.ShoppingListViewModel;
@@ -126,7 +127,10 @@ public class AppBuilder {
         searchView.setViewRecipeController(new ViewRecipeController(
                 new ViewRecipeInteractor(recipeDataAccess, recipeSnapshots,
                         new ViewRecipePresenter(detailViewModel,
-                                searchViewModel, viewManagerModel))));
+                                viewManagerModel,
+                                SearchRecipesViewModel.VIEW_NAME,
+                                new SearchRecipesOpenErrorTarget(
+                                        searchViewModel)))));
         addPage("Recipes", SearchRecipesViewModel.VIEW_NAME,
                 searchView, () -> { });
         viewManager.addView(RecipeDetailViewModel.VIEW_NAME,
