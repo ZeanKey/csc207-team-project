@@ -51,6 +51,25 @@ class LoadShoppingListInteractorTest {
         assertEquals(monday, presenter.output.getShoppingList().getWeekStart());
     }
 
+    @Test
+    void reportsDataErrorWhenDaoThrows() {
+        FakePresenter presenter = new FakePresenter();
+        LoadShoppingListInteractor interactor = new LoadShoppingListInteractor(
+                weekStart -> {
+                    throw new IllegalStateException("corrupt shopping list file");
+                },
+                presenter);
+        interactor.execute(new LoadShoppingListInputData(monday));
+
+        assertTrue(presenter.failed);
+        assertTrue(presenter.output.isUseCaseFailed());
+        assertEquals(
+                "Could not read or save your data files. "
+                        + "Please check that the files in the data folder "
+                        + "are valid.",
+                presenter.output.getMessage());
+    }
+
     private static class InMemoryDao implements LoadShoppingListDataAccessInterface {
         private final Map<LocalDate, ShoppingList> lists = new HashMap<>();
 
@@ -62,10 +81,18 @@ class LoadShoppingListInteractorTest {
 
     private static class FakePresenter implements LoadShoppingListOutputBoundary {
         private LoadShoppingListOutputData output;
+        private boolean failed;
 
         @Override
         public void prepareSuccessView(LoadShoppingListOutputData outputData) {
             this.output = outputData;
+            this.failed = false;
+        }
+
+        @Override
+        public void prepareFailView(LoadShoppingListOutputData outputData) {
+            this.output = outputData;
+            this.failed = true;
         }
     }
 }
