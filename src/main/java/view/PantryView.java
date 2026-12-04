@@ -6,6 +6,7 @@ import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.event.ActionEvent;
 import java.util.List;
+import java.util.function.Consumer;
 
 import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
@@ -22,6 +23,7 @@ import entity.StockLevel;
 import interface_adapter.load_pantry.LoadPantryController;
 import interface_adapter.pantry.PantryItemViewData;
 import interface_adapter.pantry.PantryViewModel;
+import interface_adapter.remove_pantry_item.RemovePantryItemController;
 import interface_adapter.update_stock_level.UpdateStockLevelController;
 
 /**
@@ -29,6 +31,7 @@ import interface_adapter.update_stock_level.UpdateStockLevelController;
  */
 public final class PantryView extends JPanel {
     private static final String EXPIRING_SOON = "Expiring soon";
+    private static final String STOCK_UPDATE_ERROR = "Could not update the fridge inventory.";
 
     private final PantryViewModel viewModel;
     private final LoadPantryController loadController;
@@ -55,6 +58,20 @@ public final class PantryView extends JPanel {
      */
     public PantryView(PantryViewModel viewModel, LoadPantryController loadController,
                       UpdateStockLevelController updateController) {
+        this(viewModel, loadController, updateController, null);
+    }
+
+    /**
+     * Creates the fridge page with the supplied item actions.
+     *
+     * @param viewModel the inventory shown by the page
+     * @param loadController the controller for loading the saved inventory
+     * @param updateController the stock update controller, or null to hide stock actions
+     * @param removeController the remove controller, or null to hide the remove action
+     */
+    public PantryView(PantryViewModel viewModel, LoadPantryController loadController,
+                      UpdateStockLevelController updateController,
+                      RemovePantryItemController removeController) {
         super(new BorderLayout(8, 8));
         this.viewModel = viewModel;
         this.loadController = loadController;
@@ -75,8 +92,9 @@ public final class PantryView extends JPanel {
         titleArea.add(addButton);
         final JPanel header = new JPanel(new BorderLayout());
         header.add(titleArea, BorderLayout.WEST);
-        if (updateController != null) {
-            header.add(createStockControls(table, updateController), BorderLayout.EAST);
+        if (updateController != null || removeController != null) {
+            header.add(createItemControls(table, updateController, removeController),
+                    BorderLayout.EAST);
         }
         add(header, BorderLayout.NORTH);
         add(new JScrollPane(table), BorderLayout.CENTER);
@@ -135,28 +153,37 @@ public final class PantryView extends JPanel {
         }
     }
 
-    private JPanel createStockControls(JTable table, UpdateStockLevelController controller) {
-        final JButton enough = new JButton("Mark enough");
-        final JButton low = new JButton("Mark running low");
-        enough.setEnabled(false);
-        low.setEnabled(false);
+    private JPanel createItemControls(JTable table, UpdateStockLevelController updateController,
+                                      RemovePantryItemController removeController) {
+        final JPanel controls = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        if (updateController != null) {
+            controls.add(itemButton(table, "Mark enough",
+                    key -> updateStockLevel(updateController, key, StockLevel.ENOUGH)));
+            controls.add(itemButton(table, "Mark running low",
+                    key -> updateStockLevel(updateController, key, StockLevel.LOW)));
+        }
+        if (removeController != null) {
+            controls.add(itemButton(table, "Remove", removeController::execute));
+        }
+
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.getSelectionModel().addListSelectionListener(event -> {
             final boolean hasSelection = table.getSelectedRow() >= 0;
-            enough.setEnabled(hasSelection);
-            low.setEnabled(hasSelection);
+            for (Component button : controls.getComponents()) {
+                button.setEnabled(hasSelection);
+            }
         });
-        enough.addActionListener(event -> changeSelectedStock(table, controller, StockLevel.ENOUGH));
-        low.addActionListener(event -> changeSelectedStock(table, controller, StockLevel.LOW));
-
-        final JPanel controls = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        controls.add(enough);
-        controls.add(low);
         return controls;
     }
 
-    private void changeSelectedStock(JTable table, UpdateStockLevelController controller,
-                                     StockLevel stockLevel) {
+    private JButton itemButton(JTable table, String label, Consumer<String> action) {
+        final JButton button = new JButton(label);
+        button.setEnabled(false);
+        button.addActionListener(event -> applyToSelectedItem(table, action));
+        return button;
+    }
+
+    private void applyToSelectedItem(JTable table, Consumer<String> action) {
         final int selection = table.getSelectedRow();
         if (selection < 0) {
             return;
@@ -164,11 +191,15 @@ public final class PantryView extends JPanel {
 
         final int row = table.convertRowIndexToModel(selection);
         final String ingredientKey = tableModel.getItem(row).ingredientKey();
+        action.accept(ingredientKey);
+    }
+
+    private void updateStockLevel(UpdateStockLevelController controller, String key, StockLevel level) {
         try {
-            controller.execute(ingredientKey, stockLevel);
+            controller.execute(key, level);
         }
         catch (IllegalStateException exception) {
-            statusLabel.setText("Could not update the fridge inventory.");
+            statusLabel.setText(STOCK_UPDATE_ERROR);
         }
     }
 

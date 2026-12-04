@@ -193,6 +193,7 @@ class FilePantryDataAccessObjectTest {
         assertTrue(presenter.succeeded);
         assertFalse(presenter.outputData.isUseCaseFailed());
         assertEquals("Chicken Breast", presenter.outputData.getIngredientName());
+        assertEquals("chicken breast", presenter.outputData.getIngredientKey());
         assertEquals("", presenter.outputData.getMessage());
         assertTrue(reloaded.find(IngredientName.fromRawName("Chicken Breast")).isEmpty());
         assertEquals(1, reloaded.sortedByExpiry().size());
@@ -220,7 +221,50 @@ class FilePantryDataAccessObjectTest {
         assertFalse(presenter.succeeded);
         assertTrue(presenter.outputData.isUseCaseFailed());
         assertNull(presenter.outputData.getIngredientName());
+        assertNull(presenter.outputData.getIngredientKey());
         assertEquals(original, Files.readString(filePath, StandardCharsets.UTF_8));
+    }
+
+    @Test
+    void removePantryItemReportsUnreadableInventoryWithoutOverwritingIt() throws IOException {
+        final Path filePath = tempDirectory.resolve("pantry.json");
+        final String corruptedInventory = "{";
+        Files.writeString(filePath, corruptedInventory, StandardCharsets.UTF_8);
+        final RemoveRecordingPresenter presenter = new RemoveRecordingPresenter();
+        final RemovePantryItemInteractor interactor = new RemovePantryItemInteractor(
+                new FilePantryDataAccessObject(filePath), presenter);
+
+        interactor.execute(new RemovePantryItemInputData("Garlic"));
+
+        assertFalse(presenter.succeeded);
+        assertTrue(presenter.outputData.isUseCaseFailed());
+        assertEquals("Could not load the fridge inventory.", presenter.outputData.getMessage());
+        assertEquals(corruptedInventory, Files.readString(filePath, StandardCharsets.UTF_8));
+    }
+
+    @Test
+    void removePantryItemReportsSaveFailureWithoutAnnouncingRemoval() {
+        final Path filePath = tempDirectory.resolve("pantry.json");
+        final FilePantryDataAccessObject original = new FilePantryDataAccessObject(filePath);
+        final Pantry inventory = new Pantry();
+        inventory.add(item("Garlic", null, StockLevel.ENOUGH));
+        original.savePantry(inventory);
+        final FilePantryDataAccessObject failingSave = new FilePantryDataAccessObject(filePath) {
+            @Override
+            public void savePantry(Pantry pantry) {
+                throw new IllegalStateException("Could not write pantry file");
+            }
+        };
+        final RemoveRecordingPresenter presenter = new RemoveRecordingPresenter();
+        final RemovePantryItemInteractor interactor = new RemovePantryItemInteractor(
+                failingSave, presenter);
+
+        interactor.execute(new RemovePantryItemInputData("Garlic"));
+
+        assertFalse(presenter.succeeded);
+        assertTrue(presenter.outputData.isUseCaseFailed());
+        assertEquals("Could not save the fridge inventory.", presenter.outputData.getMessage());
+        assertTrue(original.loadPantry().find(IngredientName.fromRawName("Garlic")).isPresent());
     }
 
     private PantryItem item(String name, LocalDate expiryDate, StockLevel stockLevel) {
