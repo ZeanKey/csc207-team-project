@@ -117,8 +117,7 @@ public final class CompleteMealInteractor implements CompleteMealInputBoundary {
     }
 
     private MealPlan withCookedMeal(MealPlan original, MealSlot slot, PlannedMeal meal) {
-        final PlannedMeal cooked = new PlannedMeal(
-                meal.getRecipeId(), meal.getRecipeName(), meal.getIngredients());
+        final PlannedMeal cooked = meal.copy();
         cooked.markCooked();
         final MealPlan updated = new MealPlan(original.getWeekStart());
         original.getMeals().forEach((key, planned) ->

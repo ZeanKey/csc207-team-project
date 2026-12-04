@@ -9,6 +9,7 @@ import entity.MealType;
 import entity.Pantry;
 import entity.PantryItem;
 import entity.PlannedMeal;
+import entity.Recipe;
 import entity.RecipeIngredient;
 import entity.ShoppingItem;
 import entity.ShoppingList;
@@ -35,6 +36,7 @@ import use_case.prepare_checklist.PrepareChecklistInputBoundary.DataAccess;
 import use_case.prepare_checklist.PrepareChecklistInteractor;
 
 import java.io.IOException;
+import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -60,6 +62,8 @@ class CookingFlowTest {
     private static final MealSlot COOKED_SLOT = new MealSlot(DayOfWeek.MONDAY, MealType.DINNER);
     private static final IngredientName GARLIC = IngredientName.fromRawName("Garlic");
     private static final IngredientName TOMATO = IngredientName.fromRawName("Tomato");
+    private static final String INSTRUCTIONS = "Cook the pasta and mix with tomatoes.";
+    private static final URI THUMBNAIL = URI.create("https://example.com/pasta.jpg");
 
     @TempDir
     Path folder;
@@ -73,12 +77,13 @@ class CookingFlowTest {
         final MealPlan plan = new MealPlan(WEEK_START);
         final PlannedMeal cooked = new PlannedMeal("cooked", "Rice", List.of());
         cooked.markCooked();
-        plan.assign(DINNER, new PlannedMeal("soup", "Soup", List.of(new RecipeIngredient(GARLIC, "1 clove"))));
+        plan.assign(DINNER, new PlannedMeal("soup", "Soup", List.of(new RecipeIngredient(GARLIC, null))));
         plan.assign(COOKED_SLOT, cooked);
-        plan.assign(LUNCH, new PlannedMeal("pasta", "Pasta", List.of(
+        plan.assign(LUNCH, PlannedMeal.fromRecipe(new Recipe("pasta", "Pasta", "Pasta", "Italian",
+                INSTRUCTIONS, THUMBNAIL, List.of(
                 new RecipeIngredient(GARLIC, "1 clove"),
                 new RecipeIngredient(IngredientName.fromRawName("garlic"), "2 cloves"),
-                new RecipeIngredient(TOMATO, "1"))));
+                new RecipeIngredient(TOMATO, "1")))));
         final Pantry pantry = new Pantry();
         pantry.add(new PantryItem(GARLIC, null, StockLevel.LOW));
         store = new FileCookingDataAccessObject(file(), plan, pantry);
@@ -207,7 +212,14 @@ class CookingFlowTest {
         reopenedController.loadMeals();
         reopenedController.loadHistory();
 
-        assertTrue(reopened.loadMealPlan(WEEK_START).getMeals().get(LUNCH).isCooked());
+        final PlannedMeal saved = reopened.loadMealPlan(WEEK_START).getMeals().get(LUNCH);
+        assertTrue(saved.isCooked());
+        assertEquals(INSTRUCTIONS, saved.getInstructions());
+        assertEquals(THUMBNAIL, saved.getThumbnail());
+        assertEquals("Pasta", saved.getCategory());
+        assertEquals("Italian", saved.getArea());
+        assertNull(reopened.loadMealPlan(WEEK_START).getMeals().get(DINNER)
+                .getIngredients().get(0).getMeasureDescription());
         assertTrue(reopened.loadPantry().find(GARLIC).isEmpty());
         assertEquals(List.of(DINNER), reopenedModel.getMeals().stream().map(PendingMeal::slot).toList());
         assertEquals(List.of(new HistoryEntry(LocalDate.now(CLOCK), "Pasta")), reopenedModel.getHistory());
