@@ -432,13 +432,24 @@ The first run downloads the ingredient list from TheMealDB, so an internet conne
 
 ### Cook and History (5a and 5b)
 
-In `app.Main`, open **Cook** to work with the same weekly plan and fridge as the other pages. The shared app saves cooking history in `data/cooking_log.json`.
+Sequence diagrams for [5a Complete a meal](plantuml/uc5a-complete-meal.puml) and
+[5b View history](plantuml/uc5b-cooking-history.puml).
 
-1. For a standalone demo in IntelliJ, run `app.CookingDemo`.
-2. Select a meal and click **I cooked this**. Pick an outcome for each ingredient in the fridge and click **Confirm**. The meal disappears from the pending list.
-3. Click **History** to see the saved meal. Restart the demo to verify that the meal is still in history and stays off the pending list.
+#### Demo in the shared app
 
-The standalone demo starts with sample meals and saves the fridge, plan, and history in `target/demo-data/cooking-demo.json`. Restarting the demo keeps the save, and `mvn clean` clears it along with the rest of `target/`. Pass a different file path as the first program argument to keep a save outside `target/`.
+1. Run `app.Main` with two uncooked meals in this week's plan. For the meal you will complete, use one ingredient in the fridge and one missing ingredient that the other meal does not need.
+2. In **Shopping List**, click **Generate** and check that the missing ingredient appears.
+3. In **Cook**, select the meal and click **I cooked this**. Choose **Used up** for the ingredient in the fridge and click **Cancel**. The meal should still be pending and the fridge should be unchanged. Reopen the checklist and confirm the same choice. The completed meal leaves the pending list.
+4. Check **Meal Plan** for the cooked marker and **Fridge** for the inventory change. Generate the shopping list again and check that the ingredient needed only by the completed meal is gone.
+5. Open **History** from **Cook** to see the saved meal. Restart `app.Main` with the same data directory and check the cooked marker, fridge, and history again.
+
+#### Standalone demo with sample meals
+
+1. Run `app.CookingDemo` in IntelliJ. To start fresh, pass an unused file path as the first program argument.
+2. Select **Tomato pasta** and click **I cooked this**. Choose **Used up** for Garlic, leave Pasta at **Running low**, and note that Tomato is marked **Not in fridge**.
+3. Click **Confirm**. Tomato pasta leaves the list and **Carrot soup** stays. Open **History** to see Tomato pasta, then close and run the demo with the same file to show that the entry survives.
+
+The standalone demo saves its sample plan, fridge, and history in `target/demo-data/cooking-demo.json` by default. Use a file outside `target/` if you want to keep the save after `mvn clean`.
 
 ---
 
