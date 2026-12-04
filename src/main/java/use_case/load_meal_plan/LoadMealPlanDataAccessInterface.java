@@ -14,6 +14,7 @@ public interface LoadMealPlanDataAccessInterface {
      *
      * @param weekStart the Monday that starts the week
      * @return the saved meal plan, or null
+     * @throws IllegalStateException if the saved meal plans cannot be read
      */
     MealPlan getMealPlan(LocalDate weekStart);
 }

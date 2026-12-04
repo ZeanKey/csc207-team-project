@@ -131,4 +131,22 @@ class MealPlanPresentersTest {
         assertEquals("There is no meal in that slot.", viewModel.getState().getError());
         assertEquals(2, listener.calls);
     }
+
+    @Test
+    void loadFailClearsGridAndShowsError() {
+        MealPlanViewModel viewModel = new MealPlanViewModel();
+        LoadMealPlanPresenter presenter = new LoadMealPlanPresenter(viewModel);
+        presenter.prepareSuccessView(new LoadMealPlanOutputData(week(planWithPasta())));
+        CountingListener listener = new CountingListener();
+        viewModel.addListener(listener);
+
+        presenter.prepareFailView("Your saved meal plans could not be read.");
+
+        MealPlanState state = viewModel.getState();
+        assertEquals("Your saved meal plans could not be read.", state.getError());
+        assertEquals("", state.getMessage());
+        assertNull(state.getWeekStart());
+        assertTrue(state.getSlots().isEmpty());
+        assertEquals(1, listener.calls);
+    }
 }
