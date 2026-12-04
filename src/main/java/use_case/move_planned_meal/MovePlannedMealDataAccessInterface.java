@@ -14,6 +14,7 @@ public interface MovePlannedMealDataAccessInterface {
      *
      * @param weekStart the Monday that starts the week
      * @return the saved meal plan, or null
+     * @throws IllegalStateException if the saved meal plans cannot be read
      */
     MealPlan getMealPlan(LocalDate weekStart);
 
@@ -21,6 +22,7 @@ public interface MovePlannedMealDataAccessInterface {
      * Saves a meal plan, replacing any plan already saved for the same week.
      *
      * @param mealPlan the plan to save
+     * @throws IllegalStateException if the meal plan cannot be saved
      */
     void saveMealPlan(MealPlan mealPlan);
 }

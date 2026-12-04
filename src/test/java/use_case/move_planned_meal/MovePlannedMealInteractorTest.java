@@ -35,6 +35,37 @@ class MovePlannedMealInteractorTest {
         }
     }
 
+    /**
+     * Wraps a working data access object and can make reading or saving fail,
+     * like a damaged or read-only mealplans.json.
+     */
+    private static class FailingDataAccess implements MovePlannedMealDataAccessInterface {
+        private final InMemoryMealPlanDataAccessObject saved = daoWithTwoMeals();
+        private final boolean readFails;
+
+        FailingDataAccess(boolean readFails) {
+            this.readFails = readFails;
+        }
+
+        @Override
+        public MealPlan getMealPlan(LocalDate weekStart) {
+            if (readFails) {
+                throw new IllegalStateException("Could not read meal plan file");
+            }
+            return saved.getMealPlan(weekStart);
+        }
+
+        @Override
+        public void saveMealPlan(MealPlan mealPlan) {
+            throw new IllegalStateException("Could not write meal plan file");
+        }
+    }
+
+    private static MovePlannedMealInputData mondayLunchToSundayBreakfast() {
+        return new MovePlannedMealInputData(MONDAY, MONDAY_LUNCH.getDay(), MONDAY_LUNCH.getMealType(),
+                SUNDAY_BREAKFAST.getDay(), SUNDAY_BREAKFAST.getMealType());
+    }
+
     /** Pasta on Monday lunch, soup on Friday dinner. */
     private static InMemoryMealPlanDataAccessObject daoWithTwoMeals() {
         InMemoryMealPlanDataAccessObject dao = new InMemoryMealPlanDataAccessObject();
@@ -120,5 +151,27 @@ class MovePlannedMealInteractorTest {
 
         assertEquals(MovePlannedMealInteractor.SAME_SLOT, presenter.error);
         assertTrue(dao.getMealPlan(MONDAY).getMeals().containsKey(MONDAY_LUNCH));
+    }
+
+    @Test
+    void showsErrorWhenSavedPlansCannotBeRead() {
+        CapturingPresenter presenter = new CapturingPresenter();
+
+        new MovePlannedMealInteractor(new FailingDataAccess(true), presenter)
+                .execute(mondayLunchToSundayBreakfast());
+
+        assertEquals(MovePlannedMealInteractor.READ_FAILED, presenter.error);
+        assertNull(presenter.success);
+    }
+
+    @Test
+    void showsErrorWhenChangeCannotBeSaved() {
+        CapturingPresenter presenter = new CapturingPresenter();
+
+        new MovePlannedMealInteractor(new FailingDataAccess(false), presenter)
+                .execute(mondayLunchToSundayBreakfast());
+
+        assertEquals(MovePlannedMealInteractor.SAVE_FAILED, presenter.error);
+        assertNull(presenter.success);
     }
 }

@@ -1,5 +1,7 @@
 package app;
 
+import data_access.MealDbIngredientCatalogDataAccessObject;
+
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
 import java.nio.file.Path;
@@ -29,9 +31,11 @@ public final class Main {
     }
 
     private static void createAndShow() {
+        final MealDbIngredientCatalogDataAccessObject ingredientCatalog =
+                new MealDbIngredientCatalogDataAccessObject(Path.of("cache", "ingredients.json"));
         final JFrame application = new AppBuilder(Path.of("data"))
                 .addRecipesView()
-                .addFridgeView()
+                .addFridgeView(ingredientCatalog::load)
                 .addMealPlanView()
                 .addShoppingListView()
                 .addCookView()

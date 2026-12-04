@@ -10,6 +10,11 @@ import java.util.List;
 public class LoadShoppingListInteractor
         implements LoadShoppingListInputBoundary {
 
+    private static final String DATA_ERROR =
+            "Could not read or save your data files. "
+                    + "Please check that the files in the data folder "
+                    + "are valid.";
+
     private final LoadShoppingListDataAccessInterface dataAccess;
     private final LoadShoppingListOutputBoundary presenter;
 
@@ -28,13 +33,19 @@ public class LoadShoppingListInteractor
 
     @Override
     public void execute(LoadShoppingListInputData inputData) {
-        ShoppingList saved =
-                dataAccess.loadShoppingList(inputData.getWeekStart());
-        boolean empty = saved == null;
-        ShoppingList toShow = empty
-                ? new ShoppingList(inputData.getWeekStart(), List.of())
-                : saved;
-        presenter.prepareSuccessView(
-                new LoadShoppingListOutputData(toShow, empty));
+        try {
+            ShoppingList saved =
+                    dataAccess.loadShoppingList(inputData.getWeekStart());
+            boolean empty = saved == null;
+            ShoppingList toShow = empty
+                    ? new ShoppingList(inputData.getWeekStart(), List.of())
+                    : saved;
+            presenter.prepareSuccessView(
+                    new LoadShoppingListOutputData(toShow, empty));
+        }
+        catch (IllegalStateException exception) {
+            presenter.prepareFailView(new LoadShoppingListOutputData(
+                    null, true, DATA_ERROR, true));
+        }
     }
 }

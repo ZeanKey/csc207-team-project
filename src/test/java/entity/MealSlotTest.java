@@ -61,4 +61,17 @@ class MealSlotTest {
         assertEquals(new MealSlot(DayOfWeek.SUNDAY, MealType.DINNER), all.get(20));
         assertThrows(UnsupportedOperationException.class, () -> all.add(all.get(0)));
     }
+
+    @Test
+    void equalsHandlesSameObjectAndOtherTypes() {
+        MealSlot slot = new MealSlot(DayOfWeek.MONDAY, MealType.LUNCH);
+        assertTrue(slot.equals(slot));
+        assertFalse(slot.equals("MONDAY LUNCH"));
+        assertFalse(slot.equals(null));
+    }
+
+    @Test
+    void toStringShowsDayAndMeal() {
+        assertEquals("MONDAY LUNCH", new MealSlot(DayOfWeek.MONDAY, MealType.LUNCH).toString());
+    }
 }

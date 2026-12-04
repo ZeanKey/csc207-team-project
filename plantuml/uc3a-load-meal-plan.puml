@@ -1,0 +1,42 @@
+@startuml uc3a-load-meal-plan
+title Use Case 3a: View the week (LoadMealPlan)
+autonumber
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+
+actor User
+participant "NavigationBar" as Nav <<View>>
+participant "ViewManager" as VM <<View>>
+participant "MealPlanView" as View <<View>>
+participant "LoadMealPlanController" as Ctrl <<Controller>>
+participant "LoadMealPlanInteractor" as Int <<Use Case>>
+participant "LoadMealPlanDataAccessInterface\n(FileMealPlanDataAccessObject)" as DAO <<Data Access>>
+participant "LoadMealPlanPresenter" as Pres <<Presenter>>
+participant "MealPlanViewModel" as Model <<View Model>>
+
+User -> Nav : click "Meal Plan"
+Nav -> VM : ViewManagerModel.setState("meal plan")\nfirePropertyChanged()
+VM -> View : show page, run onShown()
+View -> Ctrl : execute(today)
+Ctrl -> Int : execute(LoadMealPlanInputData(today))
+Int -> Int : weekStart = Monday of that week
+Int -> DAO : getMealPlan(weekStart)
+
+alt saved plans can't be read
+  DAO --> Int : throws IllegalStateException
+  Int -> Pres : prepareFailView(READ_FAILED)
+  Pres -> Model : state: clear grid, set error
+else plan found (or null -> empty MealPlan)
+  DAO --> Int : MealPlan / null
+  Int -> Int : MealPlanWeekOutputData.from(plan)\n(21 slots, plain data, no entities)
+  Int -> Pres : prepareSuccessView(LoadMealPlanOutputData)
+  Pres -> Model : state: 21 cells, message\n(empty week -> "go to Recipes" hint)
+end
+
+Model -> View : stateChanged()
+View -> User : 7 x 3 grid, message / error
+
+== Select a filled slot (no use case needed) ==
+User -> View : click a cell
+View -> User : side panel: recipe name,\ncooked or not, ingredients
+@enduml

@@ -1,6 +1,7 @@
 package data_access;
 
 import java.io.IOException;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -34,10 +35,15 @@ import use_case.remove_planned_meal.RemovePlannedMealDataAccessInterface;
  * <pre>
  * {"weeks": {"2026-11-23": [
  *   {"day": "MONDAY", "mealType": "DINNER", "recipeId": "52771",
- *    "recipeName": "Spicy Arrabiata Penne", "cooked": false,
+ *    "recipeName": "Spicy Arrabiata Penne", "category": "Vegetarian",
+ *    "area": "Italian", "instructions": "Boil...",
+ *    "thumbnail": "https://example.com/meal.jpg", "cooked": false,
  *    "ingredients": [{"name": "garlic", "measure": "3 cloves"}]}
  * ]}}
  * </pre>
+ *
+ * <p>Category, area, instructions and thumbnail may be missing or null for
+ * older saved files; they load as {@code null}.</p>
  */
 public class FileMealPlanDataAccessObject
         implements LoadMealPlanDataAccessInterface,
@@ -49,6 +55,10 @@ public class FileMealPlanDataAccessObject
     private static final String KEY_MEAL_TYPE = "mealType";
     private static final String KEY_RECIPE_ID = "recipeId";
     private static final String KEY_RECIPE_NAME = "recipeName";
+    private static final String KEY_CATEGORY = "category";
+    private static final String KEY_AREA = "area";
+    private static final String KEY_INSTRUCTIONS = "instructions";
+    private static final String KEY_THUMBNAIL = "thumbnail";
     private static final String KEY_COOKED = "cooked";
     private static final String KEY_INGREDIENTS = "ingredients";
     private static final String KEY_NAME = "name";
@@ -176,13 +186,15 @@ public class FileMealPlanDataAccessObject
                     MealType.valueOf(mealJson.getString(KEY_MEAL_TYPE)));
             final List<RecipeIngredient> ingredients =
                     ingredientsFromJson(mealJson.getJSONArray(KEY_INGREDIENTS));
-            final PlannedMeal meal = new PlannedMeal(
+            final PlannedMeal meal = PlannedMeal.restore(
                     mealJson.getString(KEY_RECIPE_ID),
                     mealJson.getString(KEY_RECIPE_NAME),
-                    ingredients);
-            if (mealJson.getBoolean(KEY_COOKED)) {
-                meal.markCooked();
-            }
+                    optionalString(mealJson, KEY_CATEGORY),
+                    optionalString(mealJson, KEY_AREA),
+                    optionalString(mealJson, KEY_INSTRUCTIONS),
+                    optionalUri(mealJson, KEY_THUMBNAIL),
+                    ingredients,
+                    mealJson.getBoolean(KEY_COOKED));
             plan.assign(slot, meal);
         }
         return plan;
@@ -219,12 +231,38 @@ public class FileMealPlanDataAccessObject
             mealJson.put(KEY_MEAL_TYPE, slot.getMealType().name());
             mealJson.put(KEY_RECIPE_ID, meal.getRecipeId());
             mealJson.put(KEY_RECIPE_NAME, meal.getRecipeName());
+            putOptionalString(mealJson, KEY_CATEGORY, meal.getCategory());
+            putOptionalString(mealJson, KEY_AREA, meal.getArea());
+            putOptionalString(mealJson, KEY_INSTRUCTIONS, meal.getInstructions());
+            final URI thumbnail = meal.getThumbnail();
+            putOptionalString(mealJson, KEY_THUMBNAIL,
+                    thumbnail == null ? null : thumbnail.toString());
             mealJson.put(KEY_COOKED, meal.isCooked());
             mealJson.put(KEY_INGREDIENTS,
                     ingredientsToJson(meal.getIngredients()));
             mealsJson.put(mealJson);
         }
         return mealsJson;
+    }
+
+    private static void putOptionalString(JSONObject json, String key,
+                                          String value) {
+        json.put(key, value == null ? JSONObject.NULL : value);
+    }
+
+    private static String optionalString(JSONObject json, String key) {
+        if (json.isNull(key)) {
+            return null;
+        }
+        return json.getString(key);
+    }
+
+    private static URI optionalUri(JSONObject json, String key) {
+        final String value = optionalString(json, key);
+        if (value == null) {
+            return null;
+        }
+        return URI.create(value);
     }
 
     private JSONArray ingredientsToJson(List<RecipeIngredient> ingredients) {
