@@ -36,7 +36,14 @@ public final class RemovePantryItemInteractor implements RemovePantryItemInputBo
             return;
         }
 
-        final Pantry pantry = dataAccess.loadPantry();
+        final Pantry pantry;
+        try {
+            pantry = dataAccess.loadPantry();
+        }
+        catch (IllegalStateException exception) {
+            prepareFailure("Could not load the fridge inventory.");
+            return;
+        }
         final PantryItem item = pantry.find(name).orElse(null);
         if (item == null) {
             prepareFailure(ITEM_NOT_FOUND);
@@ -44,12 +51,18 @@ public final class RemovePantryItemInteractor implements RemovePantryItemInputBo
         }
 
         pantry.remove(name);
-        dataAccess.savePantry(pantry);
+        try {
+            dataAccess.savePantry(pantry);
+        }
+        catch (IllegalStateException exception) {
+            prepareFailure("Could not save the fridge inventory.");
+            return;
+        }
         presenter.prepareSuccessView(new RemovePantryItemOutputData(
-                item.getName().getDisplayName(), "", false));
+                item.getName().getDisplayName(), item.getName().getKey(), "", false));
     }
 
     private void prepareFailure(String message) {
-        presenter.prepareFailView(new RemovePantryItemOutputData(null, message, true));
+        presenter.prepareFailView(new RemovePantryItemOutputData(null, null, message, true));
     }
 }
