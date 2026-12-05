@@ -1,10 +1,10 @@
 package view;
 
-import interface_adapter.search_recipes.RecipeSearchResultViewData;
-import interface_adapter.search_recipes.SearchRecipesController;
-import interface_adapter.search_recipes.SearchRecipesState;
-import interface_adapter.search_recipes.SearchRecipesViewModel;
-import interface_adapter.search_recipes.SearchRecipesViewModelListener;
+import interfaceadapter.searchrecipes.RecipeSearchResultViewData;
+import interfaceadapter.searchrecipes.SearchRecipesController;
+import interfaceadapter.searchrecipes.SearchRecipesState;
+import interfaceadapter.searchrecipes.SearchRecipesViewModel;
+import interfaceadapter.searchrecipes.SearchRecipesViewModelListener;
 import java.awt.BorderLayout;
 import java.net.URI;
 import java.util.Objects;
@@ -19,7 +19,7 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
-import use_case.search_recipes.RecipeSearchType;
+import usecase.searchrecipes.RecipeSearchType;
 
 /** The View for the Recipes page: a search form and the list of results. */
 public final class RecipeSearchView extends JPanel implements SearchRecipesViewModelListener {

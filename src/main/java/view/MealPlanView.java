@@ -1,11 +1,11 @@
 package view;
 
-import interface_adapter.load_meal_plan.LoadMealPlanController;
-import interface_adapter.meal_plan.MealPlanSlotViewData;
-import interface_adapter.meal_plan.MealPlanState;
-import interface_adapter.meal_plan.MealPlanViewModel;
-import interface_adapter.move_planned_meal.MovePlannedMealController;
-import interface_adapter.remove_planned_meal.RemovePlannedMealController;
+import interfaceadapter.loadmealplan.LoadMealPlanController;
+import interfaceadapter.mealplan.MealPlanSlotViewData;
+import interfaceadapter.mealplan.MealPlanState;
+import interfaceadapter.mealplan.MealPlanViewModel;
+import interfaceadapter.moveplannedmeal.MovePlannedMealController;
+import interfaceadapter.removeplannedmeal.RemovePlannedMealController;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;

@@ -1,6 +1,6 @@
 package view;
 
-import interface_adapter.ViewManagerModel;
+import interfaceadapter.ViewManagerModel;
 import java.awt.FlowLayout;
 import javax.swing.JButton;
 import javax.swing.JPanel;

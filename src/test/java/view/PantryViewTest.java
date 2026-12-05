@@ -4,16 +4,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import data_access.FilePantryDataAccessObject;
+import dataaccess.FilePantryDataAccessObject;
 import entity.IngredientName;
 import entity.Pantry;
 import entity.PantryItem;
 import entity.StockLevel;
-import interface_adapter.load_pantry.LoadPantryController;
-import interface_adapter.load_pantry.LoadPantryPresenter;
-import interface_adapter.pantry.PantryViewModel;
-import interface_adapter.update_stock_level.UpdateStockLevelController;
-import interface_adapter.update_stock_level.UpdateStockLevelPresenter;
+import interfaceadapter.loadpantry.LoadPantryController;
+import interfaceadapter.loadpantry.LoadPantryPresenter;
+import interfaceadapter.pantry.PantryViewModel;
+import interfaceadapter.updatestocklevel.UpdateStockLevelController;
+import interfaceadapter.updatestocklevel.UpdateStockLevelPresenter;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.nio.file.Files;
@@ -30,8 +30,8 @@ import javax.swing.JTable;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import use_case.load_pantry.LoadPantryInteractor;
-import use_case.update_stock_level.UpdateStockLevelInteractor;
+import usecase.loadpantry.LoadPantryInteractor;
+import usecase.updatestocklevel.UpdateStockLevelInteractor;
 
 class PantryViewTest {
   private static final Clock CLOCK =

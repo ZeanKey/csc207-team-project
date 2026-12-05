@@ -1,7 +1,7 @@
 package view;
 
-import interface_adapter.cooking.CookingController;
-import interface_adapter.cooking.CookingViewModel;
+import interfaceadapter.cooking.CookingController;
+import interfaceadapter.cooking.CookingViewModel;
 import java.awt.BorderLayout;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
@@ -12,7 +12,7 @@ import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
-import use_case.load_cooking_history.LoadCookingHistoryInputBoundary.HistoryEntry;
+import usecase.loadcookinghistory.LoadCookingHistoryInputBoundary.HistoryEntry;
 
 /** Lists the names and dates of completed meals. */
 public final class CookingHistoryView extends JPanel {

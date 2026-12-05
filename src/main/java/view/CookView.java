@@ -2,8 +2,8 @@ package view;
 
 import entity.IngredientName;
 import entity.StockLevel;
-import interface_adapter.cooking.CookingController;
-import interface_adapter.cooking.CookingViewModel;
+import interfaceadapter.cooking.CookingController;
+import interfaceadapter.cooking.CookingViewModel;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dimension;
@@ -24,9 +24,9 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.ListSelectionModel;
-import use_case.complete_meal.CompleteMealInputData.StockChoice;
-import use_case.load_uncooked_meals.LoadUncookedMealsInputBoundary.PendingMeal;
-import use_case.prepare_checklist.PrepareChecklistInputBoundary.ChecklistItem;
+import usecase.completemeal.CompleteMealInputData.StockChoice;
+import usecase.loaduncookedmeals.LoadUncookedMealsInputBoundary.PendingMeal;
+import usecase.preparechecklist.PrepareChecklistInputBoundary.ChecklistItem;
 
 /** Shows the meals waiting to be cooked and opens their confirmation checklist. */
 public final class CookView extends JPanel {

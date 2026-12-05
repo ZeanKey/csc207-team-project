@@ -6,13 +6,13 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import data_access.FilePantryDataAccessObject;
+import dataaccess.FilePantryDataAccessObject;
 import entity.IngredientName;
 import entity.PantryItem;
 import entity.StockLevel;
-import interface_adapter.add_pantry_item.AddPantryItemController;
-import interface_adapter.add_pantry_item.AddPantryItemPresenter;
-import interface_adapter.add_pantry_item.AddPantryItemViewModel;
+import interfaceadapter.addpantryitem.AddPantryItemController;
+import interfaceadapter.addpantryitem.AddPantryItemPresenter;
+import interfaceadapter.addpantryitem.AddPantryItemViewModel;
 import java.awt.Component;
 import java.awt.Container;
 import java.nio.file.Path;
@@ -28,7 +28,7 @@ import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import use_case.add_pantry_item.AddPantryItemInteractor;
+import usecase.addpantryitem.AddPantryItemInteractor;
 
 class AddPantryItemDialogTest {
   private static final Clock CLOCK =

@@ -1,13 +1,13 @@
 package app;
 
-import data_access.MealDbRecipeDataAccessObject;
-import interface_adapter.search_recipes.SearchRecipesController;
-import interface_adapter.search_recipes.SearchRecipesPresenter;
-import interface_adapter.search_recipes.SearchRecipesViewModel;
+import dataaccess.MealDbRecipeDataAccessObject;
+import interfaceadapter.searchrecipes.SearchRecipesController;
+import interfaceadapter.searchrecipes.SearchRecipesPresenter;
+import interfaceadapter.searchrecipes.SearchRecipesViewModel;
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
-import use_case.search_recipes.SearchRecipesInteractor;
+import usecase.searchrecipes.SearchRecipesInteractor;
 import view.RecipeSearchView;
 
 /** Standalone entry point until the team's use cases are assembled together. */

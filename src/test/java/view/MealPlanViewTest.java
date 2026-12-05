@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import app.MealPlanDemo;
-import data_access.InMemoryMealPlanDataAccessObject;
+import dataaccess.InMemoryMealPlanDataAccessObject;
 import entity.IngredientName;
 import entity.MealPlan;
 import entity.MealSlot;

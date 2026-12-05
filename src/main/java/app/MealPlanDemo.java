@@ -1,19 +1,19 @@
 package app;
 
-import data_access.InMemoryMealPlanDataAccessObject;
+import dataaccess.InMemoryMealPlanDataAccessObject;
 import entity.IngredientName;
 import entity.MealPlan;
 import entity.MealSlot;
 import entity.MealType;
 import entity.PlannedMeal;
 import entity.RecipeIngredient;
-import interface_adapter.load_meal_plan.LoadMealPlanController;
-import interface_adapter.load_meal_plan.LoadMealPlanPresenter;
-import interface_adapter.meal_plan.MealPlanViewModel;
-import interface_adapter.move_planned_meal.MovePlannedMealController;
-import interface_adapter.move_planned_meal.MovePlannedMealPresenter;
-import interface_adapter.remove_planned_meal.RemovePlannedMealController;
-import interface_adapter.remove_planned_meal.RemovePlannedMealPresenter;
+import interfaceadapter.loadmealplan.LoadMealPlanController;
+import interfaceadapter.loadmealplan.LoadMealPlanPresenter;
+import interfaceadapter.mealplan.MealPlanViewModel;
+import interfaceadapter.moveplannedmeal.MovePlannedMealController;
+import interfaceadapter.moveplannedmeal.MovePlannedMealPresenter;
+import interfaceadapter.removeplannedmeal.RemovePlannedMealController;
+import interfaceadapter.removeplannedmeal.RemovePlannedMealPresenter;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;
@@ -21,9 +21,9 @@ import java.util.List;
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
-import use_case.load_meal_plan.LoadMealPlanInteractor;
-import use_case.move_planned_meal.MovePlannedMealInteractor;
-import use_case.remove_planned_meal.RemovePlannedMealInteractor;
+import usecase.loadmealplan.LoadMealPlanInteractor;
+import usecase.moveplannedmeal.MovePlannedMealInteractor;
+import usecase.removeplannedmeal.RemovePlannedMealInteractor;
 import view.MealPlanView;
 
 /**

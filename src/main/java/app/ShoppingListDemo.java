@@ -1,8 +1,8 @@
 package app;
 
-import data_access.FileMealPlanDataAccessObject;
-import data_access.FilePantryDataAccessObject;
-import data_access.FileShoppingListDataAccessObject;
+import dataaccess.FileMealPlanDataAccessObject;
+import dataaccess.FilePantryDataAccessObject;
+import dataaccess.FileShoppingListDataAccessObject;
 import entity.IngredientName;
 import entity.MealPlan;
 import entity.MealSlot;
@@ -12,13 +12,13 @@ import entity.PantryItem;
 import entity.PlannedMeal;
 import entity.RecipeIngredient;
 import entity.StockLevel;
-import interface_adapter.generate_shopping_list.GenerateShoppingListController;
-import interface_adapter.generate_shopping_list.GenerateShoppingListPresenter;
-import interface_adapter.load_shopping_list.LoadShoppingListController;
-import interface_adapter.load_shopping_list.LoadShoppingListPresenter;
-import interface_adapter.shopping_list.ShoppingListViewModel;
-import interface_adapter.toggle_bought.ToggleBoughtController;
-import interface_adapter.toggle_bought.ToggleBoughtPresenter;
+import interfaceadapter.generateshoppinglist.GenerateShoppingListController;
+import interfaceadapter.generateshoppinglist.GenerateShoppingListPresenter;
+import interfaceadapter.loadshoppinglist.LoadShoppingListController;
+import interfaceadapter.loadshoppinglist.LoadShoppingListPresenter;
+import interfaceadapter.shoppinglist.ShoppingListViewModel;
+import interfaceadapter.togglebought.ToggleBoughtController;
+import interfaceadapter.togglebought.ToggleBoughtPresenter;
 import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -27,10 +27,10 @@ import java.util.List;
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
-import use_case.generate_shopping_list.DefaultShoppingNeedPolicy;
-import use_case.generate_shopping_list.GenerateShoppingListInteractor;
-import use_case.load_shopping_list.LoadShoppingListInteractor;
-import use_case.toggle_bought.ToggleBoughtInteractor;
+import usecase.generateshoppinglist.DefaultShoppingNeedPolicy;
+import usecase.generateshoppinglist.GenerateShoppingListInteractor;
+import usecase.loadshoppinglist.LoadShoppingListInteractor;
+import usecase.togglebought.ToggleBoughtInteractor;
 import view.ShoppingListView;
 
 /**

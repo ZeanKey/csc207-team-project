@@ -1,11 +1,11 @@
 package view;
 
-import interface_adapter.generate_shopping_list.GenerateShoppingListController;
-import interface_adapter.load_shopping_list.LoadShoppingListController;
-import interface_adapter.shopping_list.ShoppingListItemViewData;
-import interface_adapter.shopping_list.ShoppingListState;
-import interface_adapter.shopping_list.ShoppingListViewModel;
-import interface_adapter.toggle_bought.ToggleBoughtController;
+import interfaceadapter.generateshoppinglist.GenerateShoppingListController;
+import interfaceadapter.loadshoppinglist.LoadShoppingListController;
+import interfaceadapter.shoppinglist.ShoppingListItemViewData;
+import interfaceadapter.shoppinglist.ShoppingListState;
+import interfaceadapter.shoppinglist.ShoppingListViewModel;
+import interfaceadapter.togglebought.ToggleBoughtController;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Font;

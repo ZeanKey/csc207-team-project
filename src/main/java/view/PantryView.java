@@ -1,10 +1,10 @@
 package view;
 
 import entity.StockLevel;
-import interface_adapter.load_pantry.LoadPantryController;
-import interface_adapter.pantry.PantryItemViewData;
-import interface_adapter.pantry.PantryViewModel;
-import interface_adapter.update_stock_level.UpdateStockLevelController;
+import interfaceadapter.loadpantry.LoadPantryController;
+import interfaceadapter.pantry.PantryItemViewData;
+import interfaceadapter.pantry.PantryViewModel;
+import interfaceadapter.updatestocklevel.UpdateStockLevelController;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.FlowLayout;

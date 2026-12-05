@@ -1,7 +1,7 @@
 package view;
 
-import interface_adapter.add_pantry_item.AddPantryItemController;
-import interface_adapter.add_pantry_item.AddPantryItemViewModel;
+import interfaceadapter.addpantryitem.AddPantryItemController;
+import interfaceadapter.addpantryitem.AddPantryItemViewModel;
 import java.awt.BorderLayout;
 import java.awt.Dialog;
 import java.awt.FlowLayout;
