@@ -5,6 +5,7 @@ import interface_adapter.search_recipes.SearchRecipesController;
 import interface_adapter.search_recipes.SearchRecipesState;
 import interface_adapter.search_recipes.SearchRecipesViewModel;
 import interface_adapter.search_recipes.SearchRecipesViewModelListener;
+import interface_adapter.view_recipe.ViewRecipeController;
 import use_case.search_recipes.RecipeSearchType;
 
 import javax.swing.BorderFactory;
@@ -18,12 +19,19 @@ import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import java.awt.BorderLayout;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.Insets;
 import java.net.URI;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.ExecutionException;
 
 /**
  * The View for the Recipes page: a search form and the list of results.
+ * Choosing a result asks the view recipe use case to open it; its presenter
+ * switches to the details page, or reports an error on this page.
  */
 public final class RecipeSearchView extends JPanel implements SearchRecipesViewModelListener {
     private static final String SEARCH_BUTTON_TEXT = "Search";
@@ -31,11 +39,15 @@ public final class RecipeSearchView extends JPanel implements SearchRecipesViewM
     private static final String SEARCH_INTERRUPTED_TEXT = "Search interrupted. Please try again.";
     private static final String SEARCH_FAILED_TEXT = "Search failed. Please try again.";
     private static final String SEARCH_PENDING_TEXT = "Searching...";
+    private static final String OPEN_PENDING_TEXT = "Opening recipe...";
+    private static final String OPEN_INTERRUPTED_TEXT = "Loading interrupted. Please try again.";
+    private static final String OPEN_FAILED_TEXT = "The recipe could not be opened. Please try again.";
     private static final int THUMBNAIL_WIDTH = 96;
     private static final int THUMBNAIL_HEIGHT = 72;
     private static final int KEYWORD_FIELD_COLUMNS = 20;
     private static final int LAYOUT_GAP = 8;
     private static final int PAGE_PADDING = 12;
+    private static final int ROW_PADDING = 4;
 
     private final SearchRecipesViewModel viewModel;
     private final JTextField keyword = new JTextField(KEYWORD_FIELD_COLUMNS);
@@ -43,12 +55,16 @@ public final class RecipeSearchView extends JPanel implements SearchRecipesViewM
     private final JButton search = new JButton(SEARCH_BUTTON_TEXT);
     private final JLabel message = new JLabel(" ");
     private final JPanel results = new JPanel();
+    private final List<JButton> openButtons = new ArrayList<>();
     private SearchRecipesController searchRecipesController;
+    private ViewRecipeController viewRecipeController;
+    private boolean opening;
 
     /**
      * Creates the Recipes page and starts listening to its view model.
-     * The controller is supplied afterwards with
-     * {@link #setSearchRecipesController(SearchRecipesController)}.
+     * The controllers are supplied afterwards with
+     * {@link #setSearchRecipesController(SearchRecipesController)} and
+     * {@link #setViewRecipeController(ViewRecipeController)}.
      *
      * @param viewModel the model supplying results and messages
      * @throws NullPointerException if viewModel is null
@@ -86,6 +102,16 @@ public final class RecipeSearchView extends JPanel implements SearchRecipesViewM
      */
     public void setSearchRecipesController(SearchRecipesController controller) {
         this.searchRecipesController = controller;
+    }
+
+    /**
+     * Sets the controller that opens a recipe's details.
+     *
+     * @param controller the view recipe controller
+     */
+    public void setViewRecipeController(ViewRecipeController controller) {
+        this.viewRecipeController = controller;
+        setOpenButtonsEnabled(!opening);
     }
 
     /**
@@ -134,20 +160,78 @@ public final class RecipeSearchView extends JPanel implements SearchRecipesViewM
         }.execute();
     }
 
+    private void openRecipe(String recipeId) {
+        final ViewRecipeController controller = viewRecipeController;
+        if (controller == null || opening) {
+            return;
+        }
+        opening = true;
+        setOpenButtonsEnabled(false);
+        message.setText(OPEN_PENDING_TEXT);
+        new SwingWorker<Void, Void>() {
+            @Override
+            protected Void doInBackground() {
+                controller.execute(recipeId);
+                return null;
+            }
+
+            @Override
+            protected void done() {
+                opening = false;
+                setOpenButtonsEnabled(true);
+                try {
+                    get();
+                    message.setText(orSpace(viewModel.getState().getMessage()));
+                }
+                catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                    message.setText(OPEN_INTERRUPTED_TEXT);
+                }
+                catch (ExecutionException exception) {
+                    message.setText(OPEN_FAILED_TEXT);
+                }
+            }
+        }.execute();
+    }
+
+    private void setOpenButtonsEnabled(boolean enabled) {
+        for (JButton button : openButtons) {
+            final boolean rowEnabled = enabled && viewRecipeController != null;
+            button.setEnabled(rowEnabled);
+            for (Component child : button.getComponents()) {
+                child.setEnabled(rowEnabled);
+            }
+        }
+    }
+
     private void refresh() {
         final SearchRecipesState state = viewModel.getState();
         results.removeAll();
-        message.setText(state.getMessage().isEmpty() ? " " : state.getMessage());
+        openButtons.clear();
+        message.setText(orSpace(state.getMessage()));
         for (RecipeSearchResultViewData result : state.getResults()) {
-            final JPanel row = new JPanel(new BorderLayout(LAYOUT_GAP, LAYOUT_GAP));
+            final JButton row = new JButton();
+            row.setLayout(new BorderLayout(LAYOUT_GAP, LAYOUT_GAP));
+            row.setMargin(new Insets(ROW_PADDING, ROW_PADDING, ROW_PADDING, ROW_PADDING));
             final RecipeImageView image = new RecipeImageView(THUMBNAIL_WIDTH, THUMBNAIL_HEIGHT);
+            image.setOpaque(false);
             row.add(image, BorderLayout.WEST);
             row.add(new JLabel(result.getName()), BorderLayout.CENTER);
+            row.getAccessibleContext().setAccessibleName(result.getName());
+            row.setAlignmentX(Component.LEFT_ALIGNMENT);
+            row.setMaximumSize(new Dimension(Integer.MAX_VALUE, row.getPreferredSize().height));
+            row.addActionListener(event -> openRecipe(result.getId()));
+            openButtons.add(row);
             results.add(row);
             image.setImage(toUri(result.getThumbnailUrl()));
         }
+        setOpenButtonsEnabled(!opening);
         results.revalidate();
         results.repaint();
+    }
+
+    private static String orSpace(String text) {
+        return text.isEmpty() ? " " : text;
     }
 
     private static URI toUri(String url) {

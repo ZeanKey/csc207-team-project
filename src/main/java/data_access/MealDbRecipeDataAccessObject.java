@@ -1,5 +1,8 @@
 package data_access;
 
+import entity.IngredientName;
+import entity.Recipe;
+import entity.RecipeIngredient;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
@@ -9,6 +12,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 import use_case.search_recipes.RecipeSearchResult;
 import use_case.search_recipes.SearchRecipesDataAccessInterface;
+import use_case.view_recipe.ViewRecipeDataAccessInterface;
 
 import java.io.IOException;
 import java.net.URI;
@@ -18,16 +22,20 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
- * Searches TheMealDB's v1 API and returns one lightweight result per match.
+ * Reads recipes from TheMealDB's v1 API. Searches return one lightweight
+ * result per match; full details are loaded only by identifier.
  */
-public final class MealDbRecipeDataAccessObject implements SearchRecipesDataAccessInterface {
+public final class MealDbRecipeDataAccessObject
+        implements SearchRecipesDataAccessInterface, ViewRecipeDataAccessInterface {
     private static final String API = "https://www.themealdb.com/api/json/v1/1/";
     private static final String ID_PREFIX = "meal:";
     private static final int CONNECT_TIMEOUT_SECONDS = 10;
     private static final int CALL_TIMEOUT_SECONDS = 15;
     private static final int HTTP_OK = 200;
+    private static final int MAX_INGREDIENTS = 20;
     private final Transport transport;
 
     /**
@@ -103,6 +111,37 @@ public final class MealDbRecipeDataAccessObject implements SearchRecipesDataAcce
         return toResults(getMeals("filter.php?i=" + encode(ingredient)));
     }
 
+    /**
+     * Loads the full details of a recipe. Makes one request for identifiers
+     * issued by this DAO and none for identifiers from other sources.
+     *
+     * @param recipeId non-null, source-qualified recipe identifier
+     * @return the recipe, or an empty optional if TheMealDB has no such recipe
+     * @throws IOException if the request fails, is interrupted, or the response cannot be converted
+     * @throws NullPointerException if recipeId is null
+     */
+    @Override
+    public Optional<Recipe> findById(String recipeId) throws IOException {
+        if (!recipeId.startsWith(ID_PREFIX) || recipeId.length() == ID_PREFIX.length()) {
+            return Optional.empty();
+        }
+        final String mealId = recipeId.substring(ID_PREFIX.length());
+        final JSONArray meals = getMeals("lookup.php?i=" + encode(mealId));
+        if (meals.isEmpty()) {
+            return Optional.empty();
+        }
+        try {
+            final Recipe recipe = toRecipe(meals.getJSONObject(0));
+            if (!recipe.getId().equals(recipeId)) {
+                throw new IOException("Recipe lookup returned an unexpected ID");
+            }
+            return Optional.of(recipe);
+        }
+        catch (JSONException | IllegalArgumentException exception) {
+            throw new IOException("Invalid recipe data", exception);
+        }
+    }
+
     private JSONArray getMeals(String endpoint) throws IOException {
         String response = transport.get(URI.create(API + endpoint));
         try {
@@ -122,16 +161,34 @@ public final class MealDbRecipeDataAccessObject implements SearchRecipesDataAcce
         try {
             for (int i = 0; i < meals.length(); i++) {
                 JSONObject meal = meals.getJSONObject(i);
-                String thumbnail = optional(meal, "strMealThumb");
                 results.add(new RecipeSearchResult(ID_PREFIX + required(meal, "idMeal"),
-                        required(meal, "strMeal"),
-                        thumbnail == null || thumbnail.isBlank() ? null : URI.create(thumbnail)));
+                        required(meal, "strMeal"), toUri(optional(meal, "strMealThumb"))));
             }
             return results;
         }
         catch (JSONException | IllegalArgumentException exception) {
             throw new IOException("Invalid recipe data", exception);
         }
+    }
+
+    private static Recipe toRecipe(JSONObject meal) throws IOException {
+        final List<RecipeIngredient> ingredients = new ArrayList<>();
+        for (int i = 1; i <= MAX_INGREDIENTS; i++) {
+            final String ingredient = optional(meal, "strIngredient" + i);
+            if (ingredient != null && !ingredient.isBlank()) {
+                final String measure = optional(meal, "strMeasure" + i);
+                ingredients.add(new RecipeIngredient(IngredientName.fromRawName(ingredient),
+                        measure == null ? "" : measure.strip()));
+            }
+        }
+        return new Recipe(ID_PREFIX + required(meal, "idMeal"), required(meal, "strMeal"),
+                optional(meal, "strCategory"), optional(meal, "strArea"),
+                optional(meal, "strInstructions"), toUri(optional(meal, "strMealThumb")),
+                ingredients);
+    }
+
+    private static URI toUri(String text) {
+        return text == null || text.isBlank() ? null : URI.create(text);
     }
 
     private static String required(JSONObject json, String key) throws IOException {
