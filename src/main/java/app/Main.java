@@ -34,7 +34,7 @@ public final class Main {
         final MealDbIngredientCatalogDataAccessObject ingredientCatalog =
                 new MealDbIngredientCatalogDataAccessObject(Path.of("cache", "ingredients.json"));
         final JFrame application = new AppBuilder(Path.of("data"))
-                .addRecipesPlaceholder()
+                .addRecipesView()
                 .addFridgeView(ingredientCatalog::load)
                 .addMealPlanView()
                 .addShoppingListView()

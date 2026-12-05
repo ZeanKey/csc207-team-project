@@ -21,6 +21,8 @@ import org.junit.jupiter.api.io.TempDir;
 import use_case.add_pantry_item.FridgeIngredientCatalog;
 import view.MealPlanView;
 import view.PantryView;
+import view.RecipeDetailView;
+import view.RecipeSearchView;
 import view.ShoppingListView;
 
 import javax.swing.JButton;
@@ -80,7 +82,7 @@ class AppBuilderTest {
                 .savePantry(pantry);
 
         final JPanel mainPanel = new AppBuilder(dataFolder)
-                .addRecipesPlaceholder()
+                .addRecipesView()
                 .addFridgeView()
                 .addMealPlanView()
                 .addShoppingListView()
@@ -105,6 +107,26 @@ class AppBuilderTest {
     }
 
     @Test
+    void recipesIsTheFirstPageAndDetailsHaveNoNavButton() {
+        final JPanel mainPanel = new AppBuilder(dataFolder)
+                .addRecipesView()
+                .addFridgeView()
+                .buildMainPanel();
+
+        assertInstanceOf(RecipeSearchView.class, visiblePage(mainPanel));
+        final Container cardPanel =
+                (Container) part(mainPanel, BorderLayout.CENTER);
+        boolean hasDetailsPage = false;
+        for (Component page : cardPanel.getComponents()) {
+            hasDetailsPage |= page instanceof RecipeDetailView;
+        }
+        assertTrue(hasDetailsPage);
+        final Container navigationBar =
+                (Container) part(mainPanel, BorderLayout.NORTH);
+        assertEquals(2, navigationBar.getComponentCount());
+    }
+
+    @Test
     void stockChangeFromFridgeNavigationUpdatesTheSharedPantryFile() throws Exception {
         final Path file = dataFolder.resolve("pantry.json");
         final IngredientName milk = IngredientName.fromRawName("Milk");
@@ -114,7 +136,7 @@ class AppBuilderTest {
 
         SwingUtilities.invokeAndWait(() -> {
             final JPanel panel = new AppBuilder(dataFolder)
-                    .addRecipesPlaceholder().addFridgeView().buildMainPanel();
+                    .addRecipesView().addFridgeView().buildMainPanel();
             navButton(panel, "Fridge").doClick(0);
             final PantryView view = assertInstanceOf(PantryView.class, visiblePage(panel));
             final JTable table = fridgeTable(view);
@@ -154,7 +176,7 @@ class AppBuilderTest {
         final CompletableFuture<Void> submitted = new CompletableFuture<>();
         final CompletableFuture<PantryView> fridge = new CompletableFuture<>();
         SwingUtilities.invokeAndWait(() -> {
-            final JPanel panel = new AppBuilder(dataFolder).addRecipesPlaceholder()
+            final JPanel panel = new AppBuilder(dataFolder).addRecipesView()
                     .addFridgeView(() -> {
                         assertFalse(SwingUtilities.isEventDispatchThread());
                         return catalog;
