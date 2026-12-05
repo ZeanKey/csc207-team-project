@@ -1,24 +1,26 @@
 package use_case.load_cooking_history;
 
 import entity.CookingRecord;
-
 import java.time.LocalDate;
 import java.util.List;
 
 /** Loads completed meals for the history page. */
 public interface LoadCookingHistoryInputBoundary {
-    void execute();
+  /** Loads and presents completed meals in display order. */
+  void execute();
 
-    interface DataAccess {
-        List<CookingRecord> loadHistory();
-    }
+  /** Supplies the saved completion records. */
+  interface DataAccess {
+    List<CookingRecord> loadHistory();
+  }
 
-    interface OutputBoundary {
-        void showHistory(List<HistoryEntry> entries);
-        void showHistoryError(String message);
-    }
+  /** Presents the history entries or a loading error. */
+  interface OutputBoundary {
+    void showHistory(List<HistoryEntry> entries);
 
-    /** The details displayed for each completed meal. */
-    record HistoryEntry(LocalDate cookedOn, String recipeName) {
-    }
+    void showHistoryError(String message);
+  }
+
+  /** The details displayed for each completed meal. */
+  record HistoryEntry(LocalDate cookedOn, String recipeName) {}
 }
