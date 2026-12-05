@@ -18,7 +18,7 @@ class InMemoryRecipeSnapshotDataAccessObjectTest {
     void savedRecipeIsReturnedByItsHandle() {
         final String handle = store.save(soup);
 
-        assertSame(soup, store.get(handle).orElseThrow());
+        assertSame(soup, store.findSnapshot(handle).orElseThrow());
     }
 
     @Test
@@ -32,12 +32,12 @@ class InMemoryRecipeSnapshotDataAccessObjectTest {
 
     @Test
     void unknownHandleIsEmpty() {
-        assertTrue(store.get("missing").isEmpty());
+        assertTrue(store.findSnapshot("missing").isEmpty());
     }
 
     @Test
     void nullIsRejected() {
         assertThrows(NullPointerException.class, () -> store.save(null));
-        assertThrows(NullPointerException.class, () -> store.get(null));
+        assertThrows(NullPointerException.class, () -> store.findSnapshot(null));
     }
 }
