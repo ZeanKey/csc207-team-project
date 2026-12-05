@@ -29,6 +29,7 @@ public class ViewManager implements PropertyChangeListener {
 
     private final JPanel cardPanel;
     private final CardLayout cardLayout;
+    private final ViewManagerModel viewManagerModel;
     private final Map<String, Runnable> onShownActions = new HashMap<>();
 
     /**
@@ -42,6 +43,7 @@ public class ViewManager implements PropertyChangeListener {
                        ViewManagerModel viewManagerModel) {
         this.cardPanel = cardPanel;
         this.cardLayout = cardLayout;
+        this.viewManagerModel = viewManagerModel;
         viewManagerModel.addPropertyChangeListener(this);
     }
 
@@ -59,7 +61,9 @@ public class ViewManager implements PropertyChangeListener {
 
     /**
      * Shows the page named in the event, then runs its "on shown" action, on
-     * Swing's event dispatch thread.
+     * Swing's event dispatch thread. A switch requested from another thread
+     * waits in the Swing queue; if the page has changed again by the time it
+     * runs, it is skipped, so the visible page always matches the model.
      *
      * @param event the change fired by ViewManagerModel
      */
@@ -73,7 +77,11 @@ public class ViewManager implements PropertyChangeListener {
             show(viewName);
         }
         else {
-            SwingUtilities.invokeLater(() -> show(viewName));
+            SwingUtilities.invokeLater(() -> {
+                if (viewName.equals(viewManagerModel.getState())) {
+                    show(viewName);
+                }
+            });
         }
     }
 
