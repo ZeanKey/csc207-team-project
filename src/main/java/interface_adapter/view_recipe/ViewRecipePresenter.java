@@ -44,7 +44,9 @@ public final class ViewRecipePresenter implements ViewRecipeOutputBoundary {
     }
 
     /**
-     * Shows the opened recipe on the details page.
+     * Shows the opened recipe on the details page, but only if the user is
+     * still on the page it was opened from. Otherwise the result is dropped
+     * and neither the details nor the visible page change.
      *
      * @param outputData the recipe details
      */
@@ -65,10 +67,18 @@ public final class ViewRecipePresenter implements ViewRecipeOutputBoundary {
                 ? "" : outputData.getThumbnail().toString());
         state.setIngredients(ingredients);
         state.setReturnViewName(returnViewName);
-        viewModel.setState(state);
-        viewModel.notifyStateChanged();
-        viewManagerModel.setState(RecipeDetailViewModel.VIEW_NAME);
-        viewManagerModel.firePropertyChanged();
+        // The recipe loads in the background, so the user may have left the
+        // page it was opened from. Checking and switching while holding the
+        // view manager model's lock means no other switch can happen in between.
+        synchronized (viewManagerModel) {
+            if (!returnViewName.equals(viewManagerModel.getState())) {
+                return;
+            }
+            viewModel.setState(state);
+            viewModel.notifyStateChanged();
+            viewManagerModel.setState(RecipeDetailViewModel.VIEW_NAME);
+            viewManagerModel.firePropertyChanged();
+        }
     }
 
     /**

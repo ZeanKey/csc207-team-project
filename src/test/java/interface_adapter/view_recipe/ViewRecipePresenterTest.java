@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ViewRecipePresenterTest {
@@ -27,8 +28,23 @@ class ViewRecipePresenterTest {
     private final List<Object> pageSwitches = new ArrayList<>();
 
     ViewRecipePresenterTest() {
+        viewManagerModel.setState("saved recipes");
         viewModel.addListener(notifications::incrementAndGet);
         viewManagerModel.addPropertyChangeListener(event -> pageSwitches.add(event.getNewValue()));
+    }
+
+    @Test
+    void resultIsDroppedWhenTheUserHasLeftTheOpeningPage() {
+        final RecipeDetailState shown = viewModel.getState();
+        viewManagerModel.setState("fridge");
+
+        presenter.prepareSuccessView(new ViewRecipeOutputData("handle-1", "Soup", null, null,
+                null, null, List.of()));
+
+        assertEquals("fridge", viewManagerModel.getState());
+        assertTrue(pageSwitches.isEmpty());
+        assertEquals(0, notifications.get());
+        assertSame(shown, viewModel.getState());
     }
 
     @Test
