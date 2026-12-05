@@ -418,7 +418,23 @@ TODO
 
 ### Sequence Diagrams
 
-TODO
+Sources are in [`plantuml/`](plantuml). The images below are rendered from those sources by the PlantUML server, so if you edit a `.puml` file, re-encode its link (e.g. `java -jar plantuml.jar -encodeurl file.puml`).
+
+#### Use Case 3: Plan the Week
+
+**3a. View the week** ([source](plantuml/uc3a-load-meal-plan.puml))
+
+![Use Case 3a sequence diagram](https://www.plantuml.com/plantuml/svg/VLHDRzim3BtxLn2vp0RI3biF0uocG9QqG85cBHQiknGOM8jnj2YI9z5D--z7oSv7kpMN81RV8yNtIB5cG_0Z44nGViwmX7jD6-0bmOPe1VcDGpKZD7S6RP5XoywswqVoMLXfsw37DOGbAhVHjeO5ca274VhJagreHY5WJMEZQmiLMHP-XXKx7slxJD2iAzsWPHXymoTT8sjdlw8V00QG4pW_ZnUxk7YDZMSpj9AxGzxFtW5kMuYn3XdR_3_siEM9i-oTCNt-2NiZhFtfCUvrx3DrcRZoATIjriU8KsGSLvM8bb8iiA87crzfG_yYRXz_KyL5gZ0Ttqg568CkUAp8dQUGd4ZK-2NStU4n_MPEaKcizAzNiViGNXOjXPEBP5i9bT7Lgai0CSCWY-SI5g-wQUiDJFpJG3ndPCe7wyXe8gDui0ljwSwxXZo_J9PeQr9vaKcAc2XMBsKCtGOQoJG4trfmTYu7Dg9YN739l1BecQfM2h1J-59awLIYqPvzyBMFJSjHrPvIP16xeyGzaIjxXf5eO0K1RY4RX9n2Mt0qfuIQU9istn4BMGR34F29LEeuG8Ns0yCZWITK6IJsoQuaBxtRo4J91DPeabwNpnKrSMa4t5TCdfRGU18hwGgrYKhato_7qrzNu-kRosaXu8GITEUbo1YpHTi8FTHUgw6iCGDvxtn6ij_fXh1mhLMGomRRrYG1QTtm2-pVYhUNtaRWOwBix_aw_5DKkMsvb_nquTqwZnLb2FBFdo0Ons4Oxw0jA44CmJgGcTMiAHJlTJzlqq8a0GwztLSweeMKhSWOARlk7ZAvIjTjUYE5CAWTi8Fl9Fj2OG1BRSLLiYhBkbm7Onfp7enmFvnfQKhu0izmrilU5nEzEl6pqGZcP6JT0M6XnNoLv81S56Z5c2g-uPP8aIfWDDejOb-vsqHClRoj6xGIOz6IAMNaOXTWSKt31rivjv92qMZ7Gv1dtfFI8dZu2m00)
+
+**3b. Move a meal** ([source](plantuml/uc3b-move-planned-meal.puml))
+
+![Use Case 3b move sequence diagram](https://www.plantuml.com/plantuml/svg/bLJ9Rjim4BthAmQ-r4ATzj2R40GGR0K8OiT1dGOf4C2WgR7CcY9LYehZl-yCwQr92xS7orpclLdU3Bto6k5RYp0KzFcoo61YNn04r2Wqz7bphuKnM4xe84r4vwtfwWMwf5qhqmWdQcXNehGRPIfO2jtYwGt-xD18d63RYWfphIe34eqdV2AajuwTkuIilPAg4SP3ZpsnqqU5cnw85dW1bvVyTtNrnlRt08VMU6UrHXU0G-yq0O-dP-0t75W8Ay1fI-XzTSvWHyABN4fADB0iXSHdqxzM6lVv72scYnyeVHgSZF8fEU4xY9Vl_EpWmPeNP5uOh_psJ4Jt3jjGweYa7I4FXtzpmrMUs19rG8NLhlPnGxY4DOEBgoXCHYfhIWUMYafSGgkj7u3KIgvZIBqas95zm6MmKjMAEc7b0Ul6RmEYVKiQ2Rnm5VfWSM09gcQ0hoWxZ_qDudf6TkHqwMmz4jkuu8G6pyRRSE9jRE009XBMziZnhW-QphCaQS9sPCugPK2XxCjqT9jI9siAKRnGyWrTjI25-U1XWU1Gb0a4zCN1gLyvkw7kecfLGXE7n-9LOkELDMIyynZqog1nI3BXjL2Qy-z_BVBH_3g_6HUZD46QDZ0s3gioqEEyUx5QvuZkflD9aOzt9AseCU2WeR9ZUHO-ooV5V3QUFkm8GWX2Sy9RaDR-2qS-vco-puVJwUqXdHF53toniyx7HE7C7_BRucx7PTSd69wS36fIkizbufP8ZzTHO1Rne31hoHQihbm9K-5HsA0stVsdjkUh-bWSr0NOIRDtzKVih0klHe1pJmwewMYcyOuK3HocJFYN11Z1uqXdq3KbHGSjnmZzogaIFiQ1BU7fKm_eRKRdh4kJY3YPTuOCGqNAVlfskYDl2SmueBu8BpzyZcI_0000)
+
+**3b. Remove a meal** ([source](plantuml/uc3b-remove-planned-meal.puml))
+
+![Use Case 3b remove sequence diagram](https://www.plantuml.com/plantuml/svg/bLJ1Rjim3BthAuXSPcFfTjZDA0eOIGeKQDgYtOeU1XIAnBXQ5CcJvARv-v5od6HRXs07svB8Hpu-KaucMOHl4M4YwVLbKS4zhlqhWeGrIWj5lxspqZdKSpegXUoITzrwWK74bN6j378DyKLglp6kWQMq4Oyj-BD3ft2ECSe6QsiQ1mfT8hoGAld0188WxsIKQQLBCE9CdFJHu6O4CW8luFoSFnSNl_l-HN7YNGhUMWmPEad14lHmUZB05PFBr780sX9-KEaaUYgJh9MYSdESfLJutHMNnk9GrS7ZTl43LIfpccbzIsdO1htnpqm3F7lpWjndBfcqFSdfBc3CalTOsX5sV_YlHApst6kq6PLNknxq6y89xXsSNVGDggZRbWg2fI6XDKJhqnYKDMera1g9x4c8t9SAy0rLbx3O8AuU4j4OWvRRSPw_hziMIv4T2S1zEFY_qxMsIonVATYJ0Ane1GsceQ13af9cpoQ8yfLejcIAeAJxa621451g0Hbzja-RNeBVq2nGNOsq52FXx4rXcuntvBpBc9Mje0r8WkAbD9QhBUvdzVJvihwwdarBWNG_iZ9W8k2wJTkJ-9lRv_ciljvX_GeAvVsAcBD8cNdFcnNHaBmlZqBoe5GxOy5vZuozGgp2NY8MWprO7lKYNOC7PR9SPFjFSKwLzr0_plRo0FG2xLEzYtteyXN9S6xgc0gaySKRkSOSmsd1ZyWmWlVJMq7NQc87aJb2qGIZuUCmcngUFes0VaWOWW-bw357mysWITP45-L-aFCL629hu9Wyllbt1v_xOBy0)
+
+Use Cases 1, 2, 4 and 5: TODO
 
 ---
 
@@ -432,13 +448,24 @@ The first run downloads the ingredient list from TheMealDB, so an internet conne
 
 ### Cook and History (5a and 5b)
 
-In `app.Main`, open **Cook** to work with the same weekly plan and fridge as the other pages. The shared app saves cooking history in `data/cooking_log.json`.
+Sequence diagrams for [5a Complete a meal](plantuml/uc5a-complete-meal.puml) and
+[5b View history](plantuml/uc5b-cooking-history.puml).
 
-1. For a standalone demo in IntelliJ, run `app.CookingDemo`.
-2. Select a meal and click **I cooked this**. Pick an outcome for each ingredient in the fridge and click **Confirm**. The meal disappears from the pending list.
-3. Click **History** to see the saved meal. Restart the demo to verify that the meal is still in history and stays off the pending list.
+#### Demo in the shared app
 
-The standalone demo starts with sample meals and saves the fridge, plan, and history in `target/demo-data/cooking-demo.json`. Restarting the demo keeps the save, and `mvn clean` clears it along with the rest of `target/`. Pass a different file path as the first program argument to keep a save outside `target/`.
+1. Run `app.Main` with two uncooked meals in this week's plan. For the meal you will complete, use one ingredient in the fridge and one missing ingredient that the other meal does not need.
+2. In **Shopping List**, click **Generate** and check that the missing ingredient appears.
+3. In **Cook**, select the meal and click **I cooked this**. Choose **Used up** for the ingredient in the fridge and click **Cancel**. The meal should still be pending and the fridge should be unchanged. Reopen the checklist and confirm the same choice. The completed meal leaves the pending list.
+4. Check **Meal Plan** for the cooked marker and **Fridge** for the inventory change. Generate the shopping list again and check that the ingredient needed only by the completed meal is gone.
+5. Open **History** from **Cook** to see the saved meal. Restart `app.Main` with the same data directory and check the cooked marker, fridge, and history again.
+
+#### Standalone demo with sample meals
+
+1. Run `app.CookingDemo` in IntelliJ. To start fresh, pass an unused file path as the first program argument.
+2. Select **Tomato pasta** and click **I cooked this**. Choose **Used up** for Garlic, leave Pasta at **Running low**, and note that Tomato is marked **Not in fridge**.
+3. Click **Confirm**. Tomato pasta leaves the list and **Carrot soup** stays. Open **History** to see Tomato pasta, then close and run the demo with the same file to show that the entry survives.
+
+The standalone demo saves its sample plan, fridge, and history in `target/demo-data/cooking-demo.json` by default. Use a file outside `target/` if you want to keep the save after `mvn clean`.
 
 ---
 

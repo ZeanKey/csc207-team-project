@@ -1,0 +1,48 @@
+@startuml uc3b-move-planned-meal
+title Use Case 3b: Move a meal (MovePlannedMeal)
+autonumber
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+
+actor User
+participant "MealPlanView" as View <<View>>
+participant "MovePlannedMealController" as Ctrl <<Controller>>
+participant "MovePlannedMealInteractor" as Int <<Use Case>>
+participant "MovePlannedMealDataAccessInterface\n(FileMealPlanDataAccessObject)" as DAO <<Data Access>>
+participant "MealPlan" as Plan <<Entity>>
+participant "MovePlannedMealPresenter" as Pres <<Presenter>>
+participant "MealPlanViewModel" as Model <<View Model>>
+
+User -> View : select filled slot, click "Move"
+View -> User : highlight empty slots
+User -> View : click target slot
+View -> Ctrl : execute(weekStart, fromDay, fromMeal,\ntoDay, toMeal)
+Ctrl -> Int : execute(MovePlannedMealInputData)
+Int -> DAO : getMealPlan(weekStart)
+
+alt saved plans can't be read
+  DAO --> Int : throws IllegalStateException
+  Int -> Pres : prepareFailView(READ_FAILED)
+else no meal in "from" slot
+  Int -> Pres : prepareFailView(NO_MEAL)
+else same slot picked
+  Int -> Pres : prepareFailView(SAME_SLOT)
+else meal already cooked
+  Int -> Pres : prepareFailView(ALREADY_COOKED)
+else target slot already filled
+  Int -> Pres : prepareFailView(SLOT_TAKEN)
+else ok
+  Int -> Plan : move(from, to)
+  Int -> DAO : saveMealPlan(plan)
+  alt change can't be saved
+    DAO --> Int : throws IllegalStateException
+    Int -> Pres : prepareFailView(SAVE_FAILED)
+  else saved
+    Int -> Pres : prepareSuccessView(week, recipeName)
+  end
+end
+
+Pres -> Model : update state (grid + "Moved X." or error)
+Model -> View : stateChanged()
+View -> User : updated grid, message / error
+@enduml

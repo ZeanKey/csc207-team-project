@@ -62,6 +62,23 @@ class ToggleBoughtInteractorTest {
         assertEquals("Item is not on the shopping list.", presenter.output.getMessage());
     }
 
+    @Test
+    void reportsDataErrorWhenDaoThrowsAndDoesNotSave() {
+        ThrowingDao dao = new ThrowingDao();
+        FakePresenter presenter = new FakePresenter();
+        ToggleBoughtInteractor interactor = new ToggleBoughtInteractor(dao, presenter);
+        interactor.execute(new ToggleBoughtInputData(monday, "Garlic"));
+
+        assertTrue(presenter.failed);
+        assertTrue(presenter.output.isUseCaseFailed());
+        assertEquals(
+                "Could not read or save your data files. "
+                        + "Please check that the files in the data folder "
+                        + "are valid.",
+                presenter.output.getMessage());
+        assertFalse(dao.saved);
+    }
+
     private static class InMemoryDao implements ToggleBoughtDataAccessInterface {
         private final Map<LocalDate, ShoppingList> lists = new HashMap<>();
 
@@ -73,6 +90,20 @@ class ToggleBoughtInteractorTest {
         @Override
         public void saveShoppingList(ShoppingList shoppingList) {
             lists.put(shoppingList.getWeekStart(), shoppingList);
+        }
+    }
+
+    private static class ThrowingDao implements ToggleBoughtDataAccessInterface {
+        private boolean saved;
+
+        @Override
+        public ShoppingList loadShoppingList(LocalDate weekStart) {
+            throw new IllegalStateException("corrupt shopping list file");
+        }
+
+        @Override
+        public void saveShoppingList(ShoppingList shoppingList) {
+            saved = true;
         }
     }
 

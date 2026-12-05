@@ -33,4 +33,13 @@ public class LoadShoppingListPresenter
         viewModel.setState(state);
         viewModel.notifyStateChanged();
     }
+
+    @Override
+    public void prepareFailView(LoadShoppingListOutputData outputData) {
+        ShoppingListState state = viewModel.getState();
+        state.setError(outputData.getMessage());
+        state.setMessage("");
+        viewModel.setState(state);
+        viewModel.notifyStateChanged();
+    }
 }

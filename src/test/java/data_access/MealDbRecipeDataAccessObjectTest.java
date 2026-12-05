@@ -1,5 +1,6 @@
 package data_access;
 
+import entity.Recipe;
 import org.junit.jupiter.api.Test;
 import use_case.search_recipes.RecipeSearchResult;
 
@@ -9,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -106,5 +108,75 @@ class MealDbRecipeDataAccessObjectTest {
         MealDbRecipeDataAccessObject badThumbnail = new MealDbRecipeDataAccessObject(uri ->
                 "{\"meals\":[{\"idMeal\":\"1\",\"strMeal\":\"Soup\",\"strMealThumb\":\"bad uri\"}]}");
         assertThrows(IOException.class, () -> badThumbnail.searchByName("soup"));
+    }
+
+    @Test
+    void lookupLoadsFullDetailsInOneRequest() throws IOException {
+        List<URI> requests = new ArrayList<>();
+        MealDbRecipeDataAccessObject dao = new MealDbRecipeDataAccessObject(uri -> {
+            requests.add(uri);
+            return FULL.replace("\"strMeasure1\":\"2 cloves\"",
+                    "\"strMeasure1\":\" 2 cloves \", \"strIngredient2\":\"Salt\", \"strMeasure2\":null,"
+                            + " \"strIngredient3\":\" \", \"strIngredient4\":null");
+        });
+
+        Recipe recipe = dao.findById("meal:52771").orElseThrow();
+
+        assertEquals(1, requests.size());
+        assertTrue(requests.get(0).toString().endsWith("lookup.php?i=52771"));
+        assertEquals("meal:52771", recipe.getId());
+        assertEquals("Pasta", recipe.getName());
+        assertEquals("Vegetarian", recipe.getCategory());
+        assertEquals("Italian", recipe.getArea());
+        assertEquals("Cook", recipe.getInstruction());
+        assertEquals(URI.create("https://example.com/a.jpg"), recipe.getThumbnail());
+        assertEquals(2, recipe.getIngredients().size());
+        assertEquals("Garlic", recipe.getIngredients().get(0).getDisplayName());
+        assertEquals("2 cloves", recipe.getIngredients().get(0).getMeasureDescription());
+        assertEquals("", recipe.getIngredients().get(1).getMeasureDescription());
+    }
+
+    @Test
+    void lookupWithoutOptionalDetailsLeavesThemEmpty() throws IOException {
+        MealDbRecipeDataAccessObject dao = new MealDbRecipeDataAccessObject(uri ->
+                "{\"meals\":[{\"idMeal\":\"1\",\"strMeal\":\"Soup\"}]}");
+
+        Recipe recipe = dao.findById("meal:1").orElseThrow();
+
+        assertNull(recipe.getCategory());
+        assertNull(recipe.getInstruction());
+        assertNull(recipe.getThumbnail());
+        assertTrue(recipe.getIngredients().isEmpty());
+    }
+
+    @Test
+    void lookupOfUnknownOrForeignIdIsEmpty() throws IOException {
+        List<URI> requests = new ArrayList<>();
+        MealDbRecipeDataAccessObject dao = new MealDbRecipeDataAccessObject(uri -> {
+            requests.add(uri);
+            return "{\"meals\":null}";
+        });
+
+        assertFalse(dao.findById("meal:404").isPresent());
+        assertFalse(dao.findById("local:1").isPresent());
+        assertFalse(dao.findById("meal:").isPresent());
+        assertEquals(1, requests.size());
+    }
+
+    @Test
+    void lookupWithBadDataIsReportedAsFailure() {
+        MealDbRecipeDataAccessObject otherId = new MealDbRecipeDataAccessObject(uri -> FULL);
+        assertThrows(IOException.class, () -> otherId.findById("meal:1"));
+
+        MealDbRecipeDataAccessObject notAnObject = new MealDbRecipeDataAccessObject(uri -> "{\"meals\":[1]}");
+        assertThrows(IOException.class, () -> notAnObject.findById("meal:1"));
+
+        MealDbRecipeDataAccessObject badThumbnail = new MealDbRecipeDataAccessObject(uri ->
+                "{\"meals\":[{\"idMeal\":\"1\",\"strMeal\":\"Soup\",\"strMealThumb\":\"bad uri\"}]}");
+        assertThrows(IOException.class, () -> badThumbnail.findById("meal:1"));
+
+        MealDbRecipeDataAccessObject noName = new MealDbRecipeDataAccessObject(uri ->
+                "{\"meals\":[{\"idMeal\":\"1\"}]}");
+        assertThrows(IOException.class, () -> noName.findById("meal:1"));
     }
 }

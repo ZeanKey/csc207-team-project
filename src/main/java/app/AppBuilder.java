@@ -4,6 +4,8 @@ import data_access.FileCookingLogDataAccessObject;
 import data_access.FileMealPlanDataAccessObject;
 import data_access.FilePantryDataAccessObject;
 import data_access.FileShoppingListDataAccessObject;
+import data_access.InMemoryRecipeSnapshotDataAccessObject;
+import data_access.MealDbRecipeDataAccessObject;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.add_pantry_item.AddPantryItemController;
 import interface_adapter.add_pantry_item.AddPantryItemPresenter;
@@ -20,15 +22,22 @@ import interface_adapter.meal_plan.MealPlanViewModel;
 import interface_adapter.move_planned_meal.MovePlannedMealController;
 import interface_adapter.move_planned_meal.MovePlannedMealPresenter;
 import interface_adapter.pantry.PantryViewModel;
+import interface_adapter.recipe_detail.RecipeDetailViewModel;
 import interface_adapter.remove_pantry_item.RemovePantryItemController;
 import interface_adapter.remove_pantry_item.RemovePantryItemPresenter;
 import interface_adapter.remove_planned_meal.RemovePlannedMealController;
 import interface_adapter.remove_planned_meal.RemovePlannedMealPresenter;
+import interface_adapter.search_recipes.SearchRecipesController;
+import interface_adapter.search_recipes.SearchRecipesOpenErrorTarget;
+import interface_adapter.search_recipes.SearchRecipesPresenter;
+import interface_adapter.search_recipes.SearchRecipesViewModel;
 import interface_adapter.shopping_list.ShoppingListViewModel;
 import interface_adapter.toggle_bought.ToggleBoughtController;
 import interface_adapter.toggle_bought.ToggleBoughtPresenter;
 import interface_adapter.update_stock_level.UpdateStockLevelController;
 import interface_adapter.update_stock_level.UpdateStockLevelPresenter;
+import interface_adapter.view_recipe.ViewRecipeController;
+import interface_adapter.view_recipe.ViewRecipePresenter;
 import use_case.add_pantry_item.AddPantryItemInteractor;
 import use_case.add_pantry_item.FridgeIngredientCatalog;
 import use_case.generate_shopping_list.DefaultShoppingNeedPolicy;
@@ -39,20 +48,22 @@ import use_case.load_shopping_list.LoadShoppingListInteractor;
 import use_case.move_planned_meal.MovePlannedMealInteractor;
 import use_case.remove_pantry_item.RemovePantryItemInteractor;
 import use_case.remove_planned_meal.RemovePlannedMealInteractor;
+import use_case.search_recipes.SearchRecipesInteractor;
 import use_case.toggle_bought.ToggleBoughtInteractor;
 import use_case.update_stock_level.UpdateStockLevelInteractor;
+import use_case.view_recipe.ViewRecipeInteractor;
 import view.AddPantryItemDialog;
 import view.MealPlanView;
 import view.NavigationBar;
 import view.PantryView;
+import view.RecipeDetailView;
+import view.RecipeSearchView;
 import view.ShoppingListView;
 import view.ViewManager;
 
 import javax.swing.JComponent;
 import javax.swing.JFrame;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import javax.swing.WindowConstants;
@@ -70,13 +81,10 @@ import java.util.function.BiConsumer;
  *
  * <p>Each {@code addXxx} method creates one page, wires it to its
  * controllers, presenters and data access objects, registers it with the
- * ViewManager and adds its button to the navigation bar. Pages that are not
- * on main yet (Recipes, Cook) are placeholders; their owner replaces the
- * placeholder method with the real wiring.</p>
+ * ViewManager and adds its button to the navigation bar.</p>
  */
 public class AppBuilder {
 
-    private static final String RECIPES_VIEW_NAME = "recipes";
     private static final String FRIDGE_VIEW_NAME = "fridge";
     private static final String COOK_VIEW_NAME = "cook";
 
@@ -91,6 +99,10 @@ public class AppBuilder {
     private final FileMealPlanDataAccessObject mealPlanDataAccess;
     private final FilePantryDataAccessObject pantryDataAccess;
     private final FileShoppingListDataAccessObject shoppingListDataAccess;
+    private final MealDbRecipeDataAccessObject recipeDataAccess =
+            new MealDbRecipeDataAccessObject();
+    private final InMemoryRecipeSnapshotDataAccessObject recipeSnapshots =
+            new InMemoryRecipeSnapshotDataAccessObject();
     private final FileCookingLogDataAccessObject cookingLogDataAccess;
 
     private String firstViewName;
@@ -114,13 +126,35 @@ public class AppBuilder {
     }
 
     /**
-     * Adds a placeholder for the Recipes page (Use Case 1, Zean).
+     * Adds the Recipes page (Use Case 1a) and the recipe details page (1b).
+     * The details page has no navigation button: it is opened by choosing a
+     * search result, and its "Back" button returns to the Recipes page.
      *
      * @return this builder
      */
-    public AppBuilder addRecipesPlaceholder() {
-        return addPlaceholder("Recipes", RECIPES_VIEW_NAME,
-                "Recipes: Zean adds RecipeSearchView here (Use Case 1).");
+    public AppBuilder addRecipesView() {
+        final SearchRecipesViewModel searchViewModel =
+                new SearchRecipesViewModel();
+        final RecipeDetailViewModel detailViewModel =
+                new RecipeDetailViewModel();
+        final RecipeSearchView searchView =
+                new RecipeSearchView(searchViewModel);
+        searchView.setSearchRecipesController(new SearchRecipesController(
+                new SearchRecipesInteractor(recipeDataAccess,
+                        new SearchRecipesPresenter(searchViewModel))));
+        searchView.setViewRecipeController(new ViewRecipeController(
+                new ViewRecipeInteractor(recipeDataAccess, recipeSnapshots,
+                        new ViewRecipePresenter(detailViewModel,
+                                viewManagerModel,
+                                SearchRecipesViewModel.VIEW_NAME,
+                                new SearchRecipesOpenErrorTarget(
+                                        searchViewModel)))));
+        addPage("Recipes", SearchRecipesViewModel.VIEW_NAME,
+                searchView, () -> { });
+        viewManager.addView(RecipeDetailViewModel.VIEW_NAME,
+                new RecipeDetailView(detailViewModel, viewManagerModel),
+                () -> { });
+        return this;
     }
 
     /**
@@ -306,14 +340,6 @@ public class AppBuilder {
         application.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
         application.setContentPane(buildMainPanel());
         return application;
-    }
-
-    private AppBuilder addPlaceholder(String label, String viewName,
-                                      String text) {
-        final JPanel placeholder = new JPanel(new BorderLayout());
-        placeholder.add(new JLabel(text, SwingConstants.CENTER),
-                BorderLayout.CENTER);
-        return addPage(label, viewName, placeholder, () -> { });
     }
 
     private AppBuilder addPage(String label, String viewName,

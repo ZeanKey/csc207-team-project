@@ -1,0 +1,36 @@
+@startuml uc5b-cooking-history
+title Use Case 5b — View cooking history
+autonumber
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+
+actor User
+participant CookView as Cook <<View>>
+participant CookingScreens as Screens <<View>>
+participant CookingHistoryView as History <<View>>
+participant CookingController as Controller <<Controller>>
+participant LoadCookingHistoryInteractor as Interactor <<Use Case>>
+participant "History DataAccess\n(SharedCookingDataAccessObject)" as Store <<Data Access>>
+participant CookingPresenter as Presenter <<Presenter>>
+participant CookingViewModel as Model <<View Model>>
+
+User -> Cook : Click History
+Cook -> Screens : Run the History callback
+Screens -> History : Show the History card and call onShown()
+History -> Controller : loadHistory()
+Controller -> Interactor : execute()
+Interactor -> Store : loadHistory()
+
+alt History can be read
+    Store --> Interactor : Cooking records
+    Interactor -> Interactor : Sort newest first and build history entries
+    Interactor -> Presenter : showHistory(entries)
+else History read fails
+    Store --> Interactor : IllegalStateException
+    Interactor -> Presenter : showHistoryError(message)
+end
+
+Presenter -> Model : setHistory(entries, message)
+Model -> History : History changed
+History --> User : Show dates and recipes, empty message, or error
+@enduml

@@ -12,6 +12,7 @@ import java.time.temporal.TemporalAdjusters;
 /**
  * Moves a planned meal to an empty slot of the same week (use case 3b, "Move").
  * A cooked meal cannot be moved, and the target slot must be empty.
+ * If the saved plans cannot be read or the change cannot be saved, presents an error.
  */
 public class MovePlannedMealInteractor implements MovePlannedMealInputBoundary {
 
@@ -19,6 +20,10 @@ public class MovePlannedMealInteractor implements MovePlannedMealInputBoundary {
     static final String SAME_SLOT = "Pick a different slot to move the meal to.";
     static final String ALREADY_COOKED = "This meal has already been cooked, so it can't be moved.";
     static final String SLOT_TAKEN = "That slot already has a meal. Pick an empty slot.";
+    static final String READ_FAILED =
+            "Your saved meal plans could not be read, so nothing was moved.";
+    static final String SAVE_FAILED = "The meal could not be moved because the change could "
+            + "not be saved. Please try again.";
 
     private final MovePlannedMealDataAccessInterface dataAccess;
     private final MovePlannedMealOutputBoundary presenter;
@@ -42,7 +47,14 @@ public class MovePlannedMealInteractor implements MovePlannedMealInputBoundary {
         MealSlot from = new MealSlot(inputData.getFromDay(), inputData.getFromMealType());
         MealSlot to = new MealSlot(inputData.getToDay(), inputData.getToMealType());
 
-        MealPlan plan = dataAccess.getMealPlan(weekStart);
+        MealPlan plan;
+        try {
+            plan = dataAccess.getMealPlan(weekStart);
+        }
+        catch (IllegalStateException exception) {
+            presenter.prepareFailView(READ_FAILED);
+            return;
+        }
         PlannedMeal meal = plan == null ? null : plan.getMeals().get(from);
         if (meal == null) {
             presenter.prepareFailView(NO_MEAL);
@@ -62,7 +74,13 @@ public class MovePlannedMealInteractor implements MovePlannedMealInputBoundary {
         }
 
         plan.move(from, to);
-        dataAccess.saveMealPlan(plan);
+        try {
+            dataAccess.saveMealPlan(plan);
+        }
+        catch (IllegalStateException exception) {
+            presenter.prepareFailView(SAVE_FAILED);
+            return;
+        }
         presenter.prepareSuccessView(new MovePlannedMealOutputData(
                 MealPlanWeekOutputData.from(plan), meal.getRecipeName()));
     }

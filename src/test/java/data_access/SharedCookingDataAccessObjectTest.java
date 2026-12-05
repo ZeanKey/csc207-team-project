@@ -1,5 +1,6 @@
 package data_access;
 
+import data_access.SharedCookingDataAccessObject.HistoryStore;
 import entity.CookingRecord;
 import entity.IngredientName;
 import entity.MealPlan;
@@ -8,6 +9,7 @@ import entity.MealType;
 import entity.Pantry;
 import entity.PantryItem;
 import entity.PlannedMeal;
+import entity.Recipe;
 import entity.RecipeIngredient;
 import entity.StockLevel;
 import interface_adapter.cooking.CookingPresenter;
@@ -23,6 +25,7 @@ import use_case.move_planned_meal.MovePlannedMealDataAccessInterface;
 import use_case.update_stock_level.UpdateStockLevelDataAccessInterface;
 
 import java.io.IOException;
+import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -42,6 +45,8 @@ class SharedCookingDataAccessObjectTest {
     private static final LocalDate WEEK = LocalDate.of(2026, 11, 23);
     private static final MealSlot DINNER = new MealSlot(DayOfWeek.TUESDAY, MealType.DINNER);
     private static final IngredientName GARLIC = IngredientName.fromRawName("Garlic");
+    private static final String INSTRUCTIONS = "Cook garlic before adding pasta.";
+    private static final URI THUMBNAIL = URI.create("https://example.com/pasta.jpg");
     private static final CompleteMealInputData CONFIRM =
             new CompleteMealInputData(WEEK, DINNER, "pasta", Map.of(GARLIC, StockChoice.USED_UP));
 
@@ -53,6 +58,11 @@ class SharedCookingDataAccessObjectTest {
     private FilePantryDataAccessObject pantry;
     private FileCookingLogDataAccessObject history;
 
+    private static PlannedMeal pastaWithInstructions(String instructions) {
+        return PlannedMeal.fromRecipe(new Recipe("pasta", "Pasta", "Pasta", "Italian",
+                instructions, THUMBNAIL, List.of(new RecipeIngredient(GARLIC, "1 clove"))));
+    }
+
     @BeforeEach
     void setUp() {
         pantry = new FilePantryDataAccessObject(directory.resolve("pantry.json"));
@@ -62,7 +72,7 @@ class SharedCookingDataAccessObjectTest {
         pantry.savePantry(initialPantry);
 
         final MealPlan plan = new MealPlan(WEEK);
-        plan.assign(DINNER, new PlannedMeal("pasta", "Pasta", List.of(new RecipeIngredient(GARLIC, "1 clove"))));
+        plan.assign(DINNER, pastaWithInstructions(INSTRUCTIONS));
         plans.saveMealPlan(plan);
     }
 
@@ -76,6 +86,8 @@ class SharedCookingDataAccessObjectTest {
         assertFalse(original.isCooked());
         assertEquals(original.getRecipeId(), saved.getRecipeId());
         assertEquals(original.getRecipeName(), saved.getRecipeName());
+        assertEquals(INSTRUCTIONS, saved.getInstructions());
+        assertEquals(THUMBNAIL, saved.getThumbnail());
         assertEquals(List.of("1 clove"), saved.getIngredients().stream()
                 .map(RecipeIngredient::getMeasureDescription).toList());
         assertTrue(pantry.loadPantry().find(GARLIC).isEmpty());
@@ -113,19 +125,19 @@ class SharedCookingDataAccessObjectTest {
 
     @Test
     void restoresPlanAndPantryWhenHistoryCannotBeWritten() {
+        final PlannedMeal original = plans.getMealPlan(WEEK).getMeals().get(DINNER).copy();
         final MealSlot lunch = new MealSlot(DayOfWeek.MONDAY, MealType.LUNCH);
         final PlannedMeal alreadyCooked = new PlannedMeal("soup", "Soup", List.of());
         alreadyCooked.markCooked();
         plans.getMealPlan(WEEK).assign(lunch, alreadyCooked);
-        // A file where the history directory should be makes the append fail.
-        final Path pantryFile = directory.resolve("pantry.json");
-        final FileCookingLogDataAccessObject unavailableHistory =
-                new FileCookingLogDataAccessObject(pantryFile.resolve("cooking_log.json"));
+        final HistoryWithFailedAppend unavailableHistory = new HistoryWithFailedAppend();
 
         interactor(pantry, unavailableHistory).execute(CONFIRM);
 
+        assertTrue(unavailableHistory.appendAttempted);
         assertEquals("Could not save the cooking completion. Try again.", model.getStatus().message());
         assertOriginalData();
+        assertEquals(original, plans.getMealPlan(WEEK).getMeals().get(DINNER));
         assertTrue(plans.getMealPlan(WEEK).getMeals().get(lunch).isCooked());
         interactor(pantry, history).execute(CONFIRM);
         assertEquals(1, history.loadHistory().size());
@@ -170,11 +182,11 @@ class SharedCookingDataAccessObjectTest {
                 pantry.savePantry(updatedPantry);
             }
         };
-        final FileCookingLogDataAccessObject unavailableHistory =
-                new FileCookingLogDataAccessObject(directory.resolve("pantry.json").resolve("cooking_log.json"));
+        final HistoryWithFailedAppend unavailableHistory = new HistoryWithFailedAppend();
 
         interactor(pantryWithFailedRestore, unavailableHistory).execute(CONFIRM);
 
+        assertTrue(unavailableHistory.appendAttempted);
         assertEquals("Could not restore all changes. Check Meal Plan and Fridge before trying again.",
                 model.getStatus().message());
         assertTrue(model.getStatus().reloadMeals());
@@ -237,6 +249,24 @@ class SharedCookingDataAccessObjectTest {
     }
 
     @Test
+    void rejectsPlanChangedOnlyInSavedRecipeInstructions() {
+        final SharedCookingDataAccessObject store = new SharedCookingDataAccessObject(plans, pantry, history);
+        final CompleteMealDataAccessInterface.Snapshot original = store.loadSnapshot(WEEK);
+        final String editedInstructions = "Roast garlic first.";
+        final MealPlan edited = plans.getMealPlan(WEEK);
+        edited.remove(DINNER);
+        edited.assign(DINNER, pastaWithInstructions(editedInstructions));
+
+        final CookingRecord record = new CookingRecord("pasta", "Pasta", LocalDate.now(CLOCK), WEEK, DINNER);
+        assertFalse(store.saveCompletion(original, original.mealPlan(), new Pantry(), record));
+
+        assertEquals(INSTRUCTIONS, original.mealPlan().getMeals().get(DINNER).getInstructions());
+        assertEquals(editedInstructions, plans.getMealPlan(WEEK).getMeals().get(DINNER).getInstructions());
+        assertTrue(pantry.loadPantry().find(GARLIC).isPresent());
+        assertTrue(history.loadHistory().isEmpty());
+    }
+
+    @Test
     void reportsAnUnreadablePlanWithoutChangingPantryOrHistory() throws IOException {
         final Path planFile = directory.resolve("mealplans.json");
         final FileMealPlanDataAccessObject filePlans = new FileMealPlanDataAccessObject(planFile);
@@ -252,7 +282,7 @@ class SharedCookingDataAccessObjectTest {
     }
 
     private CompleteMealInteractor interactor(UpdateStockLevelDataAccessInterface pantryStore,
-                                               FileCookingLogDataAccessObject historyStore) {
+                                               HistoryStore historyStore) {
         return new CompleteMealInteractor(new SharedCookingDataAccessObject(plans, pantryStore, historyStore),
                 new CookingPresenter(model), CLOCK);
     }
@@ -261,5 +291,20 @@ class SharedCookingDataAccessObjectTest {
         assertFalse(plans.getMealPlan(WEEK).getMeals().get(DINNER).isCooked());
         assertTrue(pantry.loadPantry().find(GARLIC).isPresent());
         assertTrue(history.loadHistory().isEmpty());
+    }
+
+    private final class HistoryWithFailedAppend implements HistoryStore {
+        private boolean appendAttempted;
+
+        @Override
+        public List<CookingRecord> loadHistory() {
+            return history.loadHistory();
+        }
+
+        @Override
+        public void append(CookingRecord record) {
+            appendAttempted = true;
+            throw new IllegalStateException("Could not write cooking history");
+        }
     }
 }

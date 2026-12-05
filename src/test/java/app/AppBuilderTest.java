@@ -12,6 +12,7 @@ import entity.MealType;
 import entity.Pantry;
 import entity.PantryItem;
 import entity.PlannedMeal;
+import entity.RecipeIngredient;
 import entity.ShoppingItem;
 import entity.ShoppingList;
 import entity.StockLevel;
@@ -20,6 +21,8 @@ import org.junit.jupiter.api.io.TempDir;
 import use_case.add_pantry_item.FridgeIngredientCatalog;
 import view.MealPlanView;
 import view.PantryView;
+import view.RecipeDetailView;
+import view.RecipeSearchView;
 import view.ShoppingListView;
 
 import javax.swing.JButton;
@@ -34,6 +37,7 @@ import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Container;
+import java.lang.reflect.InvocationTargetException;
 import java.nio.file.Path;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -78,7 +82,7 @@ class AppBuilderTest {
                 .savePantry(pantry);
 
         final JPanel mainPanel = new AppBuilder(dataFolder)
-                .addRecipesPlaceholder()
+                .addRecipesView()
                 .addFridgeView()
                 .addMealPlanView()
                 .addShoppingListView()
@@ -87,19 +91,39 @@ class AppBuilderTest {
 
         assertFalse(visiblePage(mainPanel) instanceof ShoppingListView);
 
-        navButton(mainPanel, "Shopping List").doClick();
+        click(navButton(mainPanel, "Shopping List"));
         final Component shoppingPage = visiblePage(mainPanel);
         assertInstanceOf(ShoppingListView.class, shoppingPage);
         assertNotNull(findCheckBox((Container) shoppingPage, "Garlic"));
 
-        navButton(mainPanel, "Meal Plan").doClick();
+        click(navButton(mainPanel, "Meal Plan"));
         assertInstanceOf(MealPlanView.class, visiblePage(mainPanel));
 
-        navButton(mainPanel, "Fridge").doClick();
+        click(navButton(mainPanel, "Fridge"));
         final Component fridgePage = visiblePage(mainPanel);
         assertInstanceOf(PantryView.class, fridgePage);
         assertTrue(tableContains((Container) fridgePage, "Milk"));
         assertEquals(1, fridgeTable((Container) fridgePage).getRowCount());
+    }
+
+    @Test
+    void recipesIsTheFirstPageAndDetailsHaveNoNavButton() {
+        final JPanel mainPanel = new AppBuilder(dataFolder)
+                .addRecipesView()
+                .addFridgeView()
+                .buildMainPanel();
+
+        assertInstanceOf(RecipeSearchView.class, visiblePage(mainPanel));
+        final Container cardPanel =
+                (Container) part(mainPanel, BorderLayout.CENTER);
+        boolean hasDetailsPage = false;
+        for (Component page : cardPanel.getComponents()) {
+            hasDetailsPage |= page instanceof RecipeDetailView;
+        }
+        assertTrue(hasDetailsPage);
+        final Container navigationBar =
+                (Container) part(mainPanel, BorderLayout.NORTH);
+        assertEquals(2, navigationBar.getComponentCount());
     }
 
     @Test
@@ -112,7 +136,7 @@ class AppBuilderTest {
 
         SwingUtilities.invokeAndWait(() -> {
             final JPanel panel = new AppBuilder(dataFolder)
-                    .addRecipesPlaceholder().addFridgeView().buildMainPanel();
+                    .addRecipesView().addFridgeView().buildMainPanel();
             navButton(panel, "Fridge").doClick(0);
             final PantryView view = assertInstanceOf(PantryView.class, visiblePage(panel));
             final JTable table = fridgeTable(view);
@@ -141,7 +165,7 @@ class AppBuilderTest {
 
         SwingUtilities.invokeAndWait(() -> {
             final JPanel panel = new AppBuilder(dataFolder)
-                    .addRecipesPlaceholder().addFridgeView().buildMainPanel();
+                    .addRecipesView().addFridgeView().buildMainPanel();
             navButton(panel, "Fridge").doClick(0);
             final PantryView view = assertInstanceOf(PantryView.class, visiblePage(panel));
             final JTable table = fridgeTable(view);
@@ -219,7 +243,7 @@ class AppBuilderTest {
         final CompletableFuture<Void> submitted = new CompletableFuture<>();
         final CompletableFuture<PantryView> fridge = new CompletableFuture<>();
         SwingUtilities.invokeAndWait(() -> {
-            final JPanel panel = new AppBuilder(dataFolder).addRecipesPlaceholder()
+            final JPanel panel = new AppBuilder(dataFolder).addRecipesView()
                     .addFridgeView(() -> {
                         assertFalse(SwingUtilities.isEventDispatchThread());
                         return catalog;
@@ -303,7 +327,7 @@ class AppBuilderTest {
 
         final JPanel mainPanel = new AppBuilder(dataFolder)
                 .addMealPlanView().addCookView().buildMainPanel();
-        navButton(mainPanel, "Cook").doClick();
+        click(navButton(mainPanel, "Cook"));
         final CookingScreens cook = assertInstanceOf(CookingScreens.class, visiblePage(mainPanel));
         assertTrue(visibleListText(cook).contains("Pasta"));
 
@@ -316,8 +340,8 @@ class AppBuilderTest {
         historyButton.doClick();
         assertTrue(visibleListText(cook).contains("Soup"));
 
-        navButton(mainPanel, "Meal Plan").doClick();
-        navButton(mainPanel, "Cook").doClick();
+        click(navButton(mainPanel, "Meal Plan"));
+        click(navButton(mainPanel, "Cook"));
         assertTrue(visibleListText(cook).contains("Pasta"));
     }
 
@@ -343,6 +367,19 @@ class AppBuilderTest {
             }
         }
         return null;
+    }
+
+    /**
+     * Clicks a button on Swing's event dispatch thread, as a user would, so
+     * the page switch has happened when this returns.
+     */
+    private static void click(JButton button) {
+        try {
+            SwingUtilities.invokeAndWait(button::doClick);
+        }
+        catch (InterruptedException | InvocationTargetException exception) {
+            throw new AssertionError(exception);
+        }
     }
 
     private static Component part(JPanel mainPanel, String position) {
@@ -406,5 +443,69 @@ class AppBuilderTest {
             }
         }
         return false;
+    }
+
+    @Test
+    void fridgeStockChangesAffectTheShoppingListAfterRegeneration() throws Exception {
+        final IngredientName pantryName = IngredientName.fromRawName("Tomatoes");
+        final IngredientName recipeName = IngredientName.fromRawName("Tomato");
+        final LocalDate monday = LocalDate.now()
+                .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        final FilePantryDataAccessObject pantryDao =
+                new FilePantryDataAccessObject(dataFolder.resolve("pantry.json"));
+        final FileShoppingListDataAccessObject shoppingDao =
+                new FileShoppingListDataAccessObject(dataFolder.resolve("shopping_list.json"));
+        final Pantry pantry = new Pantry();
+        pantry.add(new PantryItem(pantryName, null, StockLevel.ENOUGH));
+        pantryDao.savePantry(pantry);
+
+        final MealPlan plan = new MealPlan(monday);
+        plan.assign(new MealSlot(DayOfWeek.MONDAY, MealType.DINNER),
+                new PlannedMeal("soup", "Soup",
+                        List.of(new RecipeIngredient(recipeName, "1 cup"))));
+        new FileMealPlanDataAccessObject(dataFolder.resolve("mealplans.json")).saveMealPlan(plan);
+
+        SwingUtilities.invokeAndWait(() -> {
+            final JPanel app = new AppBuilder(dataFolder).addMealPlanView()
+                    .addFridgeView().addShoppingListView().buildMainPanel();
+
+            navButton(app, "Fridge").doClick(0);
+            final PantryView fridge = assertInstanceOf(PantryView.class, visiblePage(app));
+            final JTable table = fridgeTable(fridge);
+            assertEquals("Tomatoes", table.getValueAt(0, 0));
+            assertEquals("Enough", table.getValueAt(0, 2));
+            table.setRowSelectionInterval(0, 0);
+            pageButton(fridge, "Mark running low").doClick(0);
+            assertEquals("Running low", table.getValueAt(0, 2));
+            assertEquals(StockLevel.LOW, pantryDao.loadPantry().find(pantryName)
+                    .orElseThrow().getStockLevel());
+
+            navButton(app, "Shopping List").doClick(0);
+            final ShoppingListView shopping = assertInstanceOf(
+                    ShoppingListView.class, visiblePage(app));
+            pageButton(shopping, "Generate").doClick(0);
+            assertNotNull(findCheckBox(shopping, "Tomato"));
+            final ShoppingItem item = shoppingDao.loadShoppingList(monday).find(recipeName);
+            assertNotNull(item);
+            assertEquals(ShoppingItem.Reason.LOW, item.getReason());
+
+            navButton(app, "Fridge").doClick(0);
+            assertEquals("Running low", table.getValueAt(0, 2));
+            table.setRowSelectionInterval(0, 0);
+            pageButton(fridge, "Mark enough").doClick(0);
+            navButton(app, "Shopping List").doClick(0);
+            pageButton(shopping, "Generate").doClick(0);
+            assertTrue(shoppingDao.loadShoppingList(monday).getItems().isEmpty());
+
+            final JPanel reopened = new AppBuilder(dataFolder).addFridgeView().buildMainPanel();
+            final PantryView reopenedFridge = assertInstanceOf(
+                    PantryView.class, visiblePage(reopened));
+            assertEquals("Enough", fridgeTable(reopenedFridge).getValueAt(0, 2));
+        });
+    }
+
+    private static JButton pageButton(Container page, String label) {
+        return assertInstanceOf(JButton.class, findVisible(page,
+                child -> child instanceof JButton button && label.equals(button.getText())));
     }
 }
