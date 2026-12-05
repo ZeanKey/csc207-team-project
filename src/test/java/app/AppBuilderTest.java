@@ -35,6 +35,7 @@ import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Container;
+import java.lang.reflect.InvocationTargetException;
 import java.nio.file.Path;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -88,15 +89,15 @@ class AppBuilderTest {
 
         assertFalse(visiblePage(mainPanel) instanceof ShoppingListView);
 
-        navButton(mainPanel, "Shopping List").doClick();
+        click(navButton(mainPanel, "Shopping List"));
         final Component shoppingPage = visiblePage(mainPanel);
         assertInstanceOf(ShoppingListView.class, shoppingPage);
         assertNotNull(findCheckBox((Container) shoppingPage, "Garlic"));
 
-        navButton(mainPanel, "Meal Plan").doClick();
+        click(navButton(mainPanel, "Meal Plan"));
         assertInstanceOf(MealPlanView.class, visiblePage(mainPanel));
 
-        navButton(mainPanel, "Fridge").doClick();
+        click(navButton(mainPanel, "Fridge"));
         final Component fridgePage = visiblePage(mainPanel);
         assertInstanceOf(PantryView.class, fridgePage);
         assertTrue(tableContains((Container) fridgePage, "Milk"));
@@ -231,7 +232,7 @@ class AppBuilderTest {
 
         final JPanel mainPanel = new AppBuilder(dataFolder)
                 .addMealPlanView().addCookView().buildMainPanel();
-        navButton(mainPanel, "Cook").doClick();
+        click(navButton(mainPanel, "Cook"));
         final CookingScreens cook = assertInstanceOf(CookingScreens.class, visiblePage(mainPanel));
         assertTrue(visibleListText(cook).contains("Pasta"));
 
@@ -244,8 +245,8 @@ class AppBuilderTest {
         historyButton.doClick();
         assertTrue(visibleListText(cook).contains("Soup"));
 
-        navButton(mainPanel, "Meal Plan").doClick();
-        navButton(mainPanel, "Cook").doClick();
+        click(navButton(mainPanel, "Meal Plan"));
+        click(navButton(mainPanel, "Cook"));
         assertTrue(visibleListText(cook).contains("Pasta"));
     }
 
@@ -271,6 +272,19 @@ class AppBuilderTest {
             }
         }
         return null;
+    }
+
+    /**
+     * Clicks a button on Swing's event dispatch thread, as a user would, so
+     * the page switch has happened when this returns.
+     */
+    private static void click(JButton button) {
+        try {
+            SwingUtilities.invokeAndWait(button::doClick);
+        }
+        catch (InterruptedException | InvocationTargetException exception) {
+            throw new AssertionError(exception);
+        }
     }
 
     private static Component part(JPanel mainPanel, String position) {
