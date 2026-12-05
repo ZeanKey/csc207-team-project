@@ -2,7 +2,7 @@ package app;
 
 import data_access.FileCookingLogDataAccessObject;
 import data_access.FileMealPlanDataAccessObject;
-import data_access.FilePantryDataAccessObject;
+import dataaccess.FilePantryDataAccessObject;
 import data_access.FileShoppingListDataAccessObject;
 import entity.CookingRecord;
 import entity.IngredientName;
@@ -18,7 +18,7 @@ import entity.ShoppingList;
 import entity.StockLevel;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import use_case.add_pantry_item.FridgeIngredientCatalog;
+import usecase.addpantryitem.FridgeIngredientCatalog;
 import view.MealPlanView;
 import view.PantryView;
 import view.ShoppingListView;

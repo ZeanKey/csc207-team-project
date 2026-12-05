@@ -1,5 +1,6 @@
 package data_access;
 
+import dataaccess.FilePantryDataAccessObject;
 import data_access.SharedCookingDataAccessObject.HistoryStore;
 import entity.CookingRecord;
 import entity.IngredientName;
@@ -22,7 +23,7 @@ import use_case.complete_meal.CompleteMealInputData;
 import use_case.complete_meal.CompleteMealInputData.StockChoice;
 import use_case.complete_meal.CompleteMealInteractor;
 import use_case.move_planned_meal.MovePlannedMealDataAccessInterface;
-import use_case.update_stock_level.UpdateStockLevelDataAccessInterface;
+import usecase.updatestocklevel.UpdateStockLevelDataAccessInterface;
 
 import java.io.IOException;
 import java.net.URI;

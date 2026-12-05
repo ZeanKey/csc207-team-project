@@ -14,7 +14,7 @@ import use_case.load_uncooked_meals.LoadUncookedMealsInteractor;
 import use_case.move_planned_meal.MovePlannedMealDataAccessInterface;
 import use_case.prepare_checklist.PrepareChecklistInputBoundary;
 import use_case.prepare_checklist.PrepareChecklistInteractor;
-import use_case.update_stock_level.UpdateStockLevelDataAccessInterface;
+import usecase.updatestocklevel.UpdateStockLevelDataAccessInterface;
 import view.CookView;
 import view.CookingHistoryView;
 

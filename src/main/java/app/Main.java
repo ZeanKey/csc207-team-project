@@ -1,6 +1,6 @@
 package app;
 
-import data_access.MealDbIngredientCatalogDataAccessObject;
+import dataaccess.MealDbIngredientCatalogDataAccessObject;
 
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;

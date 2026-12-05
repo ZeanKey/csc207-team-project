@@ -1,7 +1,7 @@
 package app;
 
 import data_access.FileMealPlanDataAccessObject;
-import data_access.FilePantryDataAccessObject;
+import dataaccess.FilePantryDataAccessObject;
 import data_access.FileShoppingListDataAccessObject;
 import entity.IngredientName;
 import entity.MealPlan;
