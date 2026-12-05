@@ -1,8 +1,7 @@
 package interface_adapter.pantry;
 
-import java.time.LocalDate;
-
 import entity.StockLevel;
+import java.time.LocalDate;
 
 /**
  * Immutable data for one row in the fridge view.
@@ -14,6 +13,10 @@ import entity.StockLevel;
  * @param expired whether the item has expired
  * @param expiringSoon whether the item expires within three days
  */
-public record PantryItemViewData(String displayName, String ingredientKey, LocalDate expiryDate,
-                                 StockLevel stockLevel, boolean expired, boolean expiringSoon) {
-}
+public record PantryItemViewData(
+    String displayName,
+    String ingredientKey,
+    LocalDate expiryDate,
+    StockLevel stockLevel,
+    boolean expired,
+    boolean expiringSoon) {}

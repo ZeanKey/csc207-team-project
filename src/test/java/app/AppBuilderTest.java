@@ -1,5 +1,12 @@
 package app;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import data_access.FileCookingLogDataAccessObject;
 import data_access.FileMealPlanDataAccessObject;
 import data_access.FilePantryDataAccessObject;
@@ -16,22 +23,6 @@ import entity.RecipeIngredient;
 import entity.ShoppingItem;
 import entity.ShoppingList;
 import entity.StockLevel;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
-import use_case.add_pantry_item.FridgeIngredientCatalog;
-import view.MealPlanView;
-import view.PantryView;
-import view.ShoppingListView;
-
-import javax.swing.JButton;
-import javax.swing.JCheckBox;
-import javax.swing.JLabel;
-import javax.swing.JList;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JTable;
-import javax.swing.JTextField;
-import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Container;
@@ -45,358 +36,402 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
+import javax.swing.JButton;
+import javax.swing.JCheckBox;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import use_case.add_pantry_item.FridgeIngredientCatalog;
+import view.MealPlanView;
+import view.PantryView;
+import view.ShoppingListView;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
-/**
- * Drives the main panel through its navigation buttons, with data files in a
- * temporary folder.
- */
+/** Drives the main panel through its navigation buttons, with data files in a temporary folder. */
 class AppBuilderTest {
 
-    @TempDir
-    Path dataFolder;
+  @TempDir Path dataFolder;
 
-    @Test
-    void navButtonsSwitchPagesAndReloadThemFromFile() {
-        final LocalDate monday = LocalDate.now()
-                .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-        new FileShoppingListDataAccessObject(
-                dataFolder.resolve("shopping_list.json"))
-                .saveShoppingList(new ShoppingList(monday, List.of(
-                        new ShoppingItem(IngredientName.fromRawName("Garlic"),
-                                ShoppingItem.Reason.MISSING, Set.of("Pasta")))));
+  @Test
+  void navButtonsSwitchPagesAndReloadThemFromFile() {
+    final LocalDate monday =
+        LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+    new FileShoppingListDataAccessObject(dataFolder.resolve("shopping_list.json"))
+        .saveShoppingList(
+            new ShoppingList(
+                monday,
+                List.of(
+                    new ShoppingItem(
+                        IngredientName.fromRawName("Garlic"),
+                        ShoppingItem.Reason.MISSING,
+                        Set.of("Pasta")))));
 
-        final Pantry pantry = new Pantry();
-        pantry.add(new PantryItem(IngredientName.fromRawName("Milk"),
-                monday.plusDays(2), StockLevel.LOW));
-        new FilePantryDataAccessObject(dataFolder.resolve("pantry.json"))
-                .savePantry(pantry);
+    final Pantry pantry = new Pantry();
+    pantry.add(
+        new PantryItem(IngredientName.fromRawName("Milk"), monday.plusDays(2), StockLevel.LOW));
+    new FilePantryDataAccessObject(dataFolder.resolve("pantry.json")).savePantry(pantry);
 
-        final JPanel mainPanel = new AppBuilder(dataFolder)
-                .addRecipesPlaceholder()
-                .addFridgeView()
-                .addMealPlanView()
-                .addShoppingListView()
-                .addCookView()
-                .buildMainPanel();
+    final JPanel mainPanel =
+        new AppBuilder(dataFolder)
+            .addRecipesPlaceholder()
+            .addFridgeView()
+            .addMealPlanView()
+            .addShoppingListView()
+            .addCookView()
+            .buildMainPanel();
 
-        assertFalse(visiblePage(mainPanel) instanceof ShoppingListView);
+    assertFalse(visiblePage(mainPanel) instanceof ShoppingListView);
 
-        navButton(mainPanel, "Shopping List").doClick();
-        final Component shoppingPage = visiblePage(mainPanel);
-        assertInstanceOf(ShoppingListView.class, shoppingPage);
-        assertNotNull(findCheckBox((Container) shoppingPage, "Garlic"));
+    navButton(mainPanel, "Shopping List").doClick();
+    final Component shoppingPage = visiblePage(mainPanel);
+    assertInstanceOf(ShoppingListView.class, shoppingPage);
+    assertNotNull(findCheckBox((Container) shoppingPage, "Garlic"));
 
-        navButton(mainPanel, "Meal Plan").doClick();
-        assertInstanceOf(MealPlanView.class, visiblePage(mainPanel));
+    navButton(mainPanel, "Meal Plan").doClick();
+    assertInstanceOf(MealPlanView.class, visiblePage(mainPanel));
 
-        navButton(mainPanel, "Fridge").doClick();
-        final Component fridgePage = visiblePage(mainPanel);
-        assertInstanceOf(PantryView.class, fridgePage);
-        assertTrue(tableContains((Container) fridgePage, "Milk"));
-        assertEquals(1, fridgeTable((Container) fridgePage).getRowCount());
-    }
+    navButton(mainPanel, "Fridge").doClick();
+    final Component fridgePage = visiblePage(mainPanel);
+    assertInstanceOf(PantryView.class, fridgePage);
+    assertTrue(tableContains((Container) fridgePage, "Milk"));
+    assertEquals(1, fridgeTable((Container) fridgePage).getRowCount());
+  }
 
-    @Test
-    void stockChangeFromFridgeNavigationUpdatesTheSharedPantryFile() throws Exception {
-        final Path file = dataFolder.resolve("pantry.json");
-        final IngredientName milk = IngredientName.fromRawName("Milk");
-        final Pantry pantry = new Pantry();
-        pantry.add(new PantryItem(milk, null, StockLevel.ENOUGH));
-        new FilePantryDataAccessObject(file).savePantry(pantry);
+  @Test
+  void stockChangeFromFridgeNavigationUpdatesTheSharedPantryFile() throws Exception {
+    final Path file = dataFolder.resolve("pantry.json");
+    final IngredientName milk = IngredientName.fromRawName("Milk");
+    final Pantry pantry = new Pantry();
+    pantry.add(new PantryItem(milk, null, StockLevel.ENOUGH));
+    new FilePantryDataAccessObject(file).savePantry(pantry);
 
-        SwingUtilities.invokeAndWait(() -> {
-            final JPanel panel = new AppBuilder(dataFolder)
-                    .addRecipesPlaceholder().addFridgeView().buildMainPanel();
-            navButton(panel, "Fridge").doClick(0);
-            final PantryView view = assertInstanceOf(PantryView.class, visiblePage(panel));
-            final JTable table = fridgeTable(view);
-            assertEquals("Enough", table.getValueAt(0, 2));
-            table.setRowSelectionInterval(0, 0);
-            final JButton low = assertInstanceOf(JButton.class,
-                    findVisible(view, child -> child instanceof JButton button
-                            && "Mark running low".equals(button.getText())));
-            low.doClick(0);
-            assertEquals("Running low", table.getValueAt(0, 2));
+    SwingUtilities.invokeAndWait(
+        () -> {
+          final JPanel panel =
+              new AppBuilder(dataFolder).addRecipesPlaceholder().addFridgeView().buildMainPanel();
+          navButton(panel, "Fridge").doClick(0);
+          final PantryView view = assertInstanceOf(PantryView.class, visiblePage(panel));
+          final JTable table = fridgeTable(view);
+          assertEquals("Enough", table.getValueAt(0, 2));
+          table.setRowSelectionInterval(0, 0);
+          final JButton low =
+              assertInstanceOf(
+                  JButton.class,
+                  findVisible(
+                      view,
+                      child ->
+                          child instanceof JButton button
+                              && "Mark running low".equals(button.getText())));
+          low.doClick(0);
+          assertEquals("Running low", table.getValueAt(0, 2));
         });
 
-        final Pantry reloaded = new FilePantryDataAccessObject(file).loadPantry();
-        assertEquals(StockLevel.LOW, reloaded.find(milk).orElseThrow().getStockLevel());
-    }
+    final Pantry reloaded = new FilePantryDataAccessObject(file).loadPantry();
+    assertEquals(StockLevel.LOW, reloaded.find(milk).orElseThrow().getStockLevel());
+  }
 
-    @Test
-    void addFromFridgeUsesOneCatalogForSuggestionsAndSaving() throws Exception {
-        final IngredientName milk = IngredientName.fromRawName("Milk");
-        final Set<IngredientName> known = new HashSet<>(Set.of(milk));
-        final FridgeIngredientCatalog catalog = new FridgeIngredientCatalog() {
-            @Override
-            public boolean contains(IngredientName name) {
-                return known.contains(name);
-            }
+  @Test
+  void addFromFridgeUsesOneCatalogForSuggestionsAndSaving() throws Exception {
+    final IngredientName milk = IngredientName.fromRawName("Milk");
+    final Set<IngredientName> known = new HashSet<>(Set.of(milk));
+    final FridgeIngredientCatalog catalog =
+        new FridgeIngredientCatalog() {
+          @Override
+          public boolean contains(IngredientName name) {
+            return known.contains(name);
+          }
 
-            @Override
-            public List<String> suggest(String query) {
-                return known.stream().filter(name -> name.getKey().startsWith(query))
-                        .map(IngredientName::getDisplayName)
-                        .toList();
-            }
+          @Override
+          public List<String> suggest(String query) {
+            return known.stream()
+                .filter(name -> name.getKey().startsWith(query))
+                .map(IngredientName::getDisplayName)
+                .toList();
+          }
         };
 
-        final Path file = dataFolder.resolve("pantry.json");
-        final FilePantryDataAccessObject dao = new FilePantryDataAccessObject(file);
-        final CompletableFuture<Void> submitted = new CompletableFuture<>();
-        final CompletableFuture<PantryView> fridge = new CompletableFuture<>();
-        SwingUtilities.invokeAndWait(() -> {
-            final JPanel panel = new AppBuilder(dataFolder).addRecipesPlaceholder()
-                    .addFridgeView(() -> {
+    final Path file = dataFolder.resolve("pantry.json");
+    final FilePantryDataAccessObject dao = new FilePantryDataAccessObject(file);
+    final CompletableFuture<Void> submitted = new CompletableFuture<>();
+    final CompletableFuture<PantryView> fridge = new CompletableFuture<>();
+    SwingUtilities.invokeAndWait(
+        () -> {
+          final JPanel panel =
+              new AppBuilder(dataFolder)
+                  .addRecipesPlaceholder()
+                  .addFridgeView(
+                      () -> {
                         assertFalse(SwingUtilities.isEventDispatchThread());
                         return catalog;
-                    }, (dialog, owner) -> {
+                      },
+                      (dialog, owner) -> {
                         try {
-                            assertTrue(SwingUtilities.isEventDispatchThread());
-                            final JLabel label = assertInstanceOf(JLabel.class, findVisible(dialog,
-                                    child -> child instanceof JLabel candidate
-                                            && "Search ingredients".equals(candidate.getText())));
-                            final JTextField query = assertInstanceOf(JTextField.class, label.getLabelFor());
-                            final JList<?> choices = assertInstanceOf(JList.class,
-                                    findVisible(dialog, child -> child instanceof JList<?>));
-                            final JButton save = visibleButton(dialog, "Save");
+                          assertTrue(SwingUtilities.isEventDispatchThread());
+                          final JLabel label =
+                              assertInstanceOf(
+                                  JLabel.class,
+                                  findVisible(
+                                      dialog,
+                                      child ->
+                                          child instanceof JLabel candidate
+                                              && "Search ingredients".equals(candidate.getText())));
+                          final JTextField query =
+                              assertInstanceOf(JTextField.class, label.getLabelFor());
+                          final JList<?> choices =
+                              assertInstanceOf(
+                                  JList.class,
+                                  findVisible(dialog, child -> child instanceof JList<?>));
+                          final JButton save = visibleButton(dialog, "Save");
 
-                            query.setText("unknown");
-                            assertFalse(save.isEnabled());
-                            query.setText("mil");
-                            assertEquals("Milk", choices.getModel().getElementAt(0));
-                            choices.setSelectedIndex(0);
+                          query.setText("unknown");
+                          assertFalse(save.isEnabled());
+                          query.setText("mil");
+                          assertEquals("Milk", choices.getModel().getElementAt(0));
+                          choices.setSelectedIndex(0);
 
-                            known.clear();
-                            save.doClick(0);
-                            assertNotNull(findVisible(dialog, child -> child instanceof JLabel feedback
-                                    && "Unknown ingredient. Choose from the suggestions."
-                                            .equals(feedback.getText())));
-                            assertTrue(dao.loadPantry().sortedByExpiry().isEmpty());
+                          known.clear();
+                          save.doClick(0);
+                          assertNotNull(
+                              findVisible(
+                                  dialog,
+                                  child ->
+                                      child instanceof JLabel feedback
+                                          && "Unknown ingredient. Choose from the suggestions."
+                                              .equals(feedback.getText())));
+                          assertTrue(dao.loadPantry().sortedByExpiry().isEmpty());
 
-                            known.add(milk);
-                            save.doClick(0);
-                            submitted.complete(null);
+                          known.add(milk);
+                          save.doClick(0);
+                          submitted.complete(null);
+                        } catch (AssertionError | RuntimeException exception) {
+                          submitted.completeExceptionally(exception);
                         }
-                        catch (AssertionError | RuntimeException exception) {
-                            submitted.completeExceptionally(exception);
-                        }
-                    }).buildMainPanel();
-            navButton(panel, "Fridge").doClick(0);
-            final PantryView view = assertInstanceOf(PantryView.class, visiblePage(panel));
-            assertEquals(0, fridgeTable(view).getRowCount());
+                      })
+                  .buildMainPanel();
+          navButton(panel, "Fridge").doClick(0);
+          final PantryView view = assertInstanceOf(PantryView.class, visiblePage(panel));
+          assertEquals(0, fridgeTable(view).getRowCount());
 
-            final JButton add = visibleButton(view, "Add");
-            add.doClick(0);
-            assertFalse(add.isEnabled());
-            fridge.complete(view);
+          final JButton add = visibleButton(view, "Add");
+          add.doClick(0);
+          assertFalse(add.isEnabled());
+          fridge.complete(view);
         });
-        submitted.get(5, TimeUnit.SECONDS);
-        final PantryView view = fridge.join();
-        SwingUtilities.invokeAndWait(() -> {
-            assertTrue(visibleButton(view, "Add").isEnabled());
-            assertEquals(1, fridgeTable(view).getRowCount());
-            assertEquals("Milk", fridgeTable(view).getValueAt(0, 0));
-            assertEquals("Enough", fridgeTable(view).getValueAt(0, 2));
-            final PantryView reopened = assertInstanceOf(PantryView.class,
-                    visiblePage(new AppBuilder(dataFolder).addFridgeView().buildMainPanel()));
-            assertEquals("Milk", fridgeTable(reopened).getValueAt(0, 0));
-            assertNull(findVisible(reopened, child -> child instanceof JButton button
-                    && "Add".equals(button.getText())));
+    submitted.get(5, TimeUnit.SECONDS);
+    final PantryView view = fridge.join();
+    SwingUtilities.invokeAndWait(
+        () -> {
+          assertTrue(visibleButton(view, "Add").isEnabled());
+          assertEquals(1, fridgeTable(view).getRowCount());
+          assertEquals("Milk", fridgeTable(view).getValueAt(0, 0));
+          assertEquals("Enough", fridgeTable(view).getValueAt(0, 2));
+          final PantryView reopened =
+              assertInstanceOf(
+                  PantryView.class,
+                  visiblePage(new AppBuilder(dataFolder).addFridgeView().buildMainPanel()));
+          assertEquals("Milk", fridgeTable(reopened).getValueAt(0, 0));
+          assertNull(
+              findVisible(
+                  reopened,
+                  child -> child instanceof JButton button && "Add".equals(button.getText())));
         });
-        assertEquals(StockLevel.ENOUGH, dao.loadPantry().find(milk).orElseThrow().getStockLevel());
-    }
+    assertEquals(StockLevel.ENOUGH, dao.loadPantry().find(milk).orElseThrow().getStockLevel());
+  }
 
-    private static JButton visibleButton(Container view, String text) {
-        return assertInstanceOf(JButton.class, findVisible(view,
-                child -> child instanceof JButton button && text.equals(button.getText())));
-    }
+  private static JButton visibleButton(Container view, String text) {
+    return assertInstanceOf(
+        JButton.class,
+        findVisible(
+            view, child -> child instanceof JButton button && text.equals(button.getText())));
+  }
 
-    @Test
-    void cookAndHistoryReadTheirFilesThroughAppNavigation() {
-        final LocalDate today = LocalDate.now();
-        final LocalDate monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-        final MealSlot dinner = new MealSlot(DayOfWeek.MONDAY, MealType.DINNER);
-        final MealPlan plan = new MealPlan(monday);
-        plan.assign(dinner, new PlannedMeal("pasta", "Pasta", List.of()));
-        new FileMealPlanDataAccessObject(dataFolder.resolve("mealplans.json"))
-                .saveMealPlan(plan);
+  @Test
+  void cookAndHistoryReadTheirFilesThroughAppNavigation() {
+    final LocalDate today = LocalDate.now();
+    final LocalDate monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+    final MealSlot dinner = new MealSlot(DayOfWeek.MONDAY, MealType.DINNER);
+    final MealPlan plan = new MealPlan(monday);
+    plan.assign(dinner, new PlannedMeal("pasta", "Pasta", List.of()));
+    new FileMealPlanDataAccessObject(dataFolder.resolve("mealplans.json")).saveMealPlan(plan);
 
-        final JPanel mainPanel = new AppBuilder(dataFolder)
-                .addMealPlanView().addCookView().buildMainPanel();
-        navButton(mainPanel, "Cook").doClick();
-        final CookingScreens cook = assertInstanceOf(CookingScreens.class, visiblePage(mainPanel));
-        assertTrue(visibleListText(cook).contains("Pasta"));
+    final JPanel mainPanel =
+        new AppBuilder(dataFolder).addMealPlanView().addCookView().buildMainPanel();
+    navButton(mainPanel, "Cook").doClick();
+    final CookingScreens cook = assertInstanceOf(CookingScreens.class, visiblePage(mainPanel));
+    assertTrue(visibleListText(cook).contains("Pasta"));
 
-        new FileCookingLogDataAccessObject(dataFolder.resolve("cooking_log.json"))
-                .append(new CookingRecord("soup", "Soup", today, monday,
-                        new MealSlot(DayOfWeek.MONDAY, MealType.LUNCH)));
-        final JButton historyButton = assertInstanceOf(JButton.class,
-                findVisible(cook, child -> child instanceof JButton button
-                        && "History".equals(button.getText())));
-        historyButton.doClick();
-        assertTrue(visibleListText(cook).contains("Soup"));
+    new FileCookingLogDataAccessObject(dataFolder.resolve("cooking_log.json"))
+        .append(
+            new CookingRecord(
+                "soup", "Soup", today, monday, new MealSlot(DayOfWeek.MONDAY, MealType.LUNCH)));
+    final JButton historyButton =
+        assertInstanceOf(
+            JButton.class,
+            findVisible(
+                cook,
+                child -> child instanceof JButton button && "History".equals(button.getText())));
+    historyButton.doClick();
+    assertTrue(visibleListText(cook).contains("Soup"));
 
-        navButton(mainPanel, "Meal Plan").doClick();
-        navButton(mainPanel, "Cook").doClick();
-        assertTrue(visibleListText(cook).contains("Pasta"));
-    }
+    navButton(mainPanel, "Meal Plan").doClick();
+    navButton(mainPanel, "Cook").doClick();
+    assertTrue(visibleListText(cook).contains("Pasta"));
+  }
 
-    private static String visibleListText(Container panel) {
-        final JList<?> list = assertInstanceOf(JList.class,
-                findVisible(panel, child -> child instanceof JList<?>));
-        return list.getModel().getElementAt(0).toString();
-    }
+  private static String visibleListText(Container panel) {
+    final JList<?> list =
+        assertInstanceOf(JList.class, findVisible(panel, child -> child instanceof JList<?>));
+    return list.getModel().getElementAt(0).toString();
+  }
 
-    private static Component findVisible(Container panel, Predicate<Component> matches) {
-        for (Component child : panel.getComponents()) {
-            if (!child.isVisible()) {
-                continue;
-            }
-            if (matches.test(child)) {
-                return child;
-            }
-            if (child instanceof Container container) {
-                final Component found = findVisible(container, matches);
-                if (found != null) {
-                    return found;
-                }
-            }
+  private static Component findVisible(Container panel, Predicate<Component> matches) {
+    for (Component child : panel.getComponents()) {
+      if (!child.isVisible()) {
+        continue;
+      }
+      if (matches.test(child)) {
+        return child;
+      }
+      if (child instanceof Container container) {
+        final Component found = findVisible(container, matches);
+        if (found != null) {
+          return found;
         }
-        return null;
+      }
     }
+    return null;
+  }
 
-    private static Component part(JPanel mainPanel, String position) {
-        return ((BorderLayout) mainPanel.getLayout())
-                .getLayoutComponent(position);
+  private static Component part(JPanel mainPanel, String position) {
+    return ((BorderLayout) mainPanel.getLayout()).getLayoutComponent(position);
+  }
+
+  private static JButton navButton(JPanel mainPanel, String label) {
+    final Container navigationBar = (Container) part(mainPanel, BorderLayout.NORTH);
+    for (Component component : navigationBar.getComponents()) {
+      if (component instanceof JButton && label.equals(((JButton) component).getText())) {
+        return (JButton) component;
+      }
     }
+    throw new AssertionError("No nav button called " + label);
+  }
 
-    private static JButton navButton(JPanel mainPanel, String label) {
-        final Container navigationBar =
-                (Container) part(mainPanel, BorderLayout.NORTH);
-        for (Component component : navigationBar.getComponents()) {
-            if (component instanceof JButton
-                    && label.equals(((JButton) component).getText())) {
-                return (JButton) component;
-            }
+  private static Component visiblePage(JPanel mainPanel) {
+    final Container cardPanel = (Container) part(mainPanel, BorderLayout.CENTER);
+    for (Component page : cardPanel.getComponents()) {
+      if (page.isVisible()) {
+        return page;
+      }
+    }
+    throw new AssertionError("No page is visible");
+  }
+
+  private static JCheckBox findCheckBox(Container container, String text) {
+    for (Component component : container.getComponents()) {
+      if (component instanceof JCheckBox && text.equals(((JCheckBox) component).getText())) {
+        return (JCheckBox) component;
+      }
+      if (component instanceof Container) {
+        final JCheckBox found = findCheckBox((Container) component, text);
+        if (found != null) {
+          return found;
         }
-        throw new AssertionError("No nav button called " + label);
+      }
     }
+    return null;
+  }
 
-    private static Component visiblePage(JPanel mainPanel) {
-        final Container cardPanel =
-                (Container) part(mainPanel, BorderLayout.CENTER);
-        for (Component page : cardPanel.getComponents()) {
-            if (page.isVisible()) {
-                return page;
-            }
-        }
-        throw new AssertionError("No page is visible");
+  private static JTable fridgeTable(Container fridgePage) {
+    final BorderLayout layout = (BorderLayout) fridgePage.getLayout();
+    final JScrollPane scroll = (JScrollPane) layout.getLayoutComponent(BorderLayout.CENTER);
+    return (JTable) scroll.getViewport().getView();
+  }
+
+  private static boolean tableContains(Container fridgePage, String text) {
+    final JTable table = fridgeTable(fridgePage);
+    for (int row = 0; row < table.getRowCount(); row++) {
+      final Object value = table.getValueAt(row, 0);
+      if (text.equals(String.valueOf(value))) {
+        return true;
+      }
     }
+    return false;
+  }
 
-    private static JCheckBox findCheckBox(Container container, String text) {
-        for (Component component : container.getComponents()) {
-            if (component instanceof JCheckBox
-                    && text.equals(((JCheckBox) component).getText())) {
-                return (JCheckBox) component;
-            }
-            if (component instanceof Container) {
-                final JCheckBox found =
-                        findCheckBox((Container) component, text);
-                if (found != null) {
-                    return found;
-                }
-            }
-        }
-        return null;
-    }
+  @Test
+  void fridgeStockChangesAffectTheShoppingListAfterRegeneration() throws Exception {
+    final IngredientName pantryName = IngredientName.fromRawName("Tomatoes");
+    final IngredientName recipeName = IngredientName.fromRawName("Tomato");
+    final LocalDate monday =
+        LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+    final FilePantryDataAccessObject pantryDao =
+        new FilePantryDataAccessObject(dataFolder.resolve("pantry.json"));
+    final FileShoppingListDataAccessObject shoppingDao =
+        new FileShoppingListDataAccessObject(dataFolder.resolve("shopping_list.json"));
+    final Pantry pantry = new Pantry();
+    pantry.add(new PantryItem(pantryName, null, StockLevel.ENOUGH));
+    pantryDao.savePantry(pantry);
 
-    private static JTable fridgeTable(Container fridgePage) {
-        final BorderLayout layout = (BorderLayout) fridgePage.getLayout();
-        final JScrollPane scroll =
-                (JScrollPane) layout.getLayoutComponent(BorderLayout.CENTER);
-        return (JTable) scroll.getViewport().getView();
-    }
+    final MealPlan plan = new MealPlan(monday);
+    plan.assign(
+        new MealSlot(DayOfWeek.MONDAY, MealType.DINNER),
+        new PlannedMeal("soup", "Soup", List.of(new RecipeIngredient(recipeName, "1 cup"))));
+    new FileMealPlanDataAccessObject(dataFolder.resolve("mealplans.json")).saveMealPlan(plan);
 
-    private static boolean tableContains(Container fridgePage, String text) {
-        final JTable table = fridgeTable(fridgePage);
-        for (int row = 0; row < table.getRowCount(); row++) {
-            final Object value = table.getValueAt(row, 0);
-            if (text.equals(String.valueOf(value))) {
-                return true;
-            }
-        }
-        return false;
-    }
+    SwingUtilities.invokeAndWait(
+        () -> {
+          final JPanel app =
+              new AppBuilder(dataFolder)
+                  .addMealPlanView()
+                  .addFridgeView()
+                  .addShoppingListView()
+                  .buildMainPanel();
 
-    @Test
-    void fridgeStockChangesAffectTheShoppingListAfterRegeneration() throws Exception {
-        final IngredientName pantryName = IngredientName.fromRawName("Tomatoes");
-        final IngredientName recipeName = IngredientName.fromRawName("Tomato");
-        final LocalDate monday = LocalDate.now()
-                .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-        final FilePantryDataAccessObject pantryDao =
-                new FilePantryDataAccessObject(dataFolder.resolve("pantry.json"));
-        final FileShoppingListDataAccessObject shoppingDao =
-                new FileShoppingListDataAccessObject(dataFolder.resolve("shopping_list.json"));
-        final Pantry pantry = new Pantry();
-        pantry.add(new PantryItem(pantryName, null, StockLevel.ENOUGH));
-        pantryDao.savePantry(pantry);
+          navButton(app, "Fridge").doClick(0);
+          final PantryView fridge = assertInstanceOf(PantryView.class, visiblePage(app));
+          final JTable table = fridgeTable(fridge);
+          assertEquals("Tomatoes", table.getValueAt(0, 0));
+          assertEquals("Enough", table.getValueAt(0, 2));
+          table.setRowSelectionInterval(0, 0);
+          pageButton(fridge, "Mark running low").doClick(0);
+          assertEquals("Running low", table.getValueAt(0, 2));
+          assertEquals(
+              StockLevel.LOW,
+              pantryDao.loadPantry().find(pantryName).orElseThrow().getStockLevel());
 
-        final MealPlan plan = new MealPlan(monday);
-        plan.assign(new MealSlot(DayOfWeek.MONDAY, MealType.DINNER),
-                new PlannedMeal("soup", "Soup",
-                        List.of(new RecipeIngredient(recipeName, "1 cup"))));
-        new FileMealPlanDataAccessObject(dataFolder.resolve("mealplans.json")).saveMealPlan(plan);
+          navButton(app, "Shopping List").doClick(0);
+          final ShoppingListView shopping =
+              assertInstanceOf(ShoppingListView.class, visiblePage(app));
+          pageButton(shopping, "Generate").doClick(0);
+          assertNotNull(findCheckBox(shopping, "Tomato"));
+          final ShoppingItem item = shoppingDao.loadShoppingList(monday).find(recipeName);
+          assertNotNull(item);
+          assertEquals(ShoppingItem.Reason.LOW, item.getReason());
 
-        SwingUtilities.invokeAndWait(() -> {
-            final JPanel app = new AppBuilder(dataFolder).addMealPlanView()
-                    .addFridgeView().addShoppingListView().buildMainPanel();
+          navButton(app, "Fridge").doClick(0);
+          assertEquals("Running low", table.getValueAt(0, 2));
+          table.setRowSelectionInterval(0, 0);
+          pageButton(fridge, "Mark enough").doClick(0);
+          navButton(app, "Shopping List").doClick(0);
+          pageButton(shopping, "Generate").doClick(0);
+          assertTrue(shoppingDao.loadShoppingList(monday).getItems().isEmpty());
 
-            navButton(app, "Fridge").doClick(0);
-            final PantryView fridge = assertInstanceOf(PantryView.class, visiblePage(app));
-            final JTable table = fridgeTable(fridge);
-            assertEquals("Tomatoes", table.getValueAt(0, 0));
-            assertEquals("Enough", table.getValueAt(0, 2));
-            table.setRowSelectionInterval(0, 0);
-            pageButton(fridge, "Mark running low").doClick(0);
-            assertEquals("Running low", table.getValueAt(0, 2));
-            assertEquals(StockLevel.LOW, pantryDao.loadPantry().find(pantryName)
-                    .orElseThrow().getStockLevel());
-
-            navButton(app, "Shopping List").doClick(0);
-            final ShoppingListView shopping = assertInstanceOf(
-                    ShoppingListView.class, visiblePage(app));
-            pageButton(shopping, "Generate").doClick(0);
-            assertNotNull(findCheckBox(shopping, "Tomato"));
-            final ShoppingItem item = shoppingDao.loadShoppingList(monday).find(recipeName);
-            assertNotNull(item);
-            assertEquals(ShoppingItem.Reason.LOW, item.getReason());
-
-            navButton(app, "Fridge").doClick(0);
-            assertEquals("Running low", table.getValueAt(0, 2));
-            table.setRowSelectionInterval(0, 0);
-            pageButton(fridge, "Mark enough").doClick(0);
-            navButton(app, "Shopping List").doClick(0);
-            pageButton(shopping, "Generate").doClick(0);
-            assertTrue(shoppingDao.loadShoppingList(monday).getItems().isEmpty());
-
-            final JPanel reopened = new AppBuilder(dataFolder).addFridgeView().buildMainPanel();
-            final PantryView reopenedFridge = assertInstanceOf(
-                    PantryView.class, visiblePage(reopened));
-            assertEquals("Enough", fridgeTable(reopenedFridge).getValueAt(0, 2));
+          final JPanel reopened = new AppBuilder(dataFolder).addFridgeView().buildMainPanel();
+          final PantryView reopenedFridge =
+              assertInstanceOf(PantryView.class, visiblePage(reopened));
+          assertEquals("Enough", fridgeTable(reopenedFridge).getValueAt(0, 2));
         });
-    }
+  }
 
-    private static JButton pageButton(Container page, String label) {
-        return assertInstanceOf(JButton.class, findVisible(page,
-                child -> child instanceof JButton button && label.equals(button.getText())));
-    }
+  private static JButton pageButton(Container page, String label) {
+    return assertInstanceOf(
+        JButton.class,
+        findVisible(
+            page, child -> child instanceof JButton button && label.equals(button.getText())));
+  }
 }

@@ -2,24 +2,26 @@ package use_case.load_uncooked_meals;
 
 import entity.MealPlan;
 import entity.MealSlot;
-
 import java.time.LocalDate;
 import java.util.List;
 
 /** Loads the pending meals for the Cook page. */
 public interface LoadUncookedMealsInputBoundary {
-    void execute();
+  /** Loads the uncooked meals for the current week. */
+  void execute();
 
-    interface DataAccess {
-        MealPlan loadMealPlan(LocalDate weekStart);
-    }
+  /** Reads the meal plan for a given week. */
+  interface DataAccess {
+    MealPlan loadMealPlan(LocalDate weekStart);
+  }
 
-    interface OutputBoundary {
-        void showMeals(List<PendingMeal> meals);
-        void showMealsError(String message);
-    }
+  /** Presents the pending meals or a loading error. */
+  interface OutputBoundary {
+    void showMeals(List<PendingMeal> meals);
 
-    /** Identifies the selected meal and provides its display name. */
-    record PendingMeal(LocalDate weekStart, MealSlot slot, String recipeId, String recipeName) {
-    }
+    void showMealsError(String message);
+  }
+
+  /** Identifies the selected meal and provides its display name. */
+  record PendingMeal(LocalDate weekStart, MealSlot slot, String recipeId, String recipeName) {}
 }

@@ -1,8 +1,7 @@
 package use_case.remove_pantry_item;
 
-/**
- * Removes the pantry item identified by its ingredient name.
- */
+/** Removes the pantry item identified by its ingredient name. */
 public interface RemovePantryItemInputBoundary {
-    void execute(RemovePantryItemInputData inputData);
+  /** Removes the requested ingredient from the fridge. */
+  void execute(RemovePantryItemInputData inputData);
 }
