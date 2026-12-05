@@ -1,0 +1,40 @@
+@startuml uc3b-remove-planned-meal
+title Use Case 3b: Remove a meal (RemovePlannedMeal)
+autonumber
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+
+actor User
+participant "MealPlanView" as View <<View>>
+participant "RemovePlannedMealController" as Ctrl <<Controller>>
+participant "RemovePlannedMealInteractor" as Int <<Use Case>>
+participant "RemovePlannedMealDataAccessInterface\n(FileMealPlanDataAccessObject)" as DAO <<Data Access>>
+participant "MealPlan" as Plan <<Entity>>
+participant "RemovePlannedMealPresenter" as Pres <<Presenter>>
+participant "MealPlanViewModel" as Model <<View Model>>
+
+User -> View : select filled slot, click "Remove"
+View -> Ctrl : execute(weekStart, day, mealType)
+Ctrl -> Int : execute(RemovePlannedMealInputData)
+Int -> DAO : getMealPlan(weekStart)
+
+alt saved plans can't be read
+  DAO --> Int : throws IllegalStateException
+  Int -> Pres : prepareFailView(READ_FAILED)
+else slot is empty
+  Int -> Pres : prepareFailView(NO_MEAL)
+else ok (cooked meals can be removed too)
+  Int -> Plan : remove(slot)
+  Int -> DAO : saveMealPlan(plan)
+  alt change can't be saved
+    DAO --> Int : throws IllegalStateException
+    Int -> Pres : prepareFailView(SAVE_FAILED)
+  else saved
+    Int -> Pres : prepareSuccessView(week, recipeName)
+  end
+end
+
+Pres -> Model : update state (grid + "Removed X." or error)
+Model -> View : stateChanged()
+View -> User : updated grid, message / error
+@enduml

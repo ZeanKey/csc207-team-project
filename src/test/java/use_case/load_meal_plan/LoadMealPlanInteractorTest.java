@@ -20,10 +20,24 @@ class LoadMealPlanInteractorTest {
 
     private static class CapturingPresenter implements LoadMealPlanOutputBoundary {
         LoadMealPlanOutputData output;
+        String error;
 
         @Override
         public void prepareSuccessView(LoadMealPlanOutputData outputData) {
             output = outputData;
+        }
+
+        @Override
+        public void prepareFailView(String errorMessage) {
+            error = errorMessage;
+        }
+    }
+
+    /** A data access object whose saved plans can't be read, like a damaged mealplans.json. */
+    private static class UnreadableDataAccess implements LoadMealPlanDataAccessInterface {
+        @Override
+        public MealPlan getMealPlan(LocalDate weekStart) {
+            throw new IllegalStateException("Could not read meal plan file");
         }
     }
 
@@ -101,5 +115,16 @@ class LoadMealPlanInteractorTest {
 
         assertEquals(MONDAY.plusDays(7), presenter.output.getWeek().getWeekStart());
         assertTrue(presenter.output.isEmpty());
+    }
+
+    @Test
+    void showsErrorWhenSavedPlansCannotBeRead() {
+        CapturingPresenter presenter = new CapturingPresenter();
+
+        new LoadMealPlanInteractor(new UnreadableDataAccess(), presenter)
+                .execute(new LoadMealPlanInputData(MONDAY));
+
+        assertEquals(LoadMealPlanInteractor.READ_FAILED, presenter.error);
+        assertNull(presenter.output);
     }
 }

@@ -1,0 +1,46 @@
+@startuml uc5a-complete-meal
+title Use Case 5a — Complete a planned meal
+autonumber
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+
+actor User
+participant CookView as View <<View>>
+participant CookingController as Controller <<Controller>>
+participant CompleteMealInteractor as Interactor <<Use Case>>
+participant "CompleteMealDataAccessInterface\n(SharedCookingDataAccessObject)" as Store <<Data Access>>
+participant CookingPresenter as Presenter <<Presenter>>
+participant CookingViewModel as Model <<View Model>>
+
+note over User, View: The ingredient checklist is already open.
+alt User cancels
+    User -> View : Cancel
+else User confirms
+    User -> View : Confirm stock choices
+    View -> Controller : completeMeal(meal, choices)
+    Controller -> Interactor : execute(CompleteMealInputData)
+    Interactor -> Store : loadSnapshot(weekStart)
+    Store --> Interactor : Original plan and pantry
+
+    alt Current meal and checklist are valid
+        Interactor -> Interactor : Build updated plan, pantry, and cooking record
+        Interactor -> Store : saveCompletion(original, updated plan, pantry, record)
+        Store -> Store : Recheck plan, pantry, and recorded slots
+        opt Pre-save checks pass
+            Store -> Store : Save plan, then pantry, then append history
+            opt A write throws
+                Store -> Store : Try to restore pantry if attempted, then try to restore plan
+            end
+        end
+        Store --> Interactor : Result or save exception
+    end
+
+    Interactor -> Presenter : prepareSuccessView or prepareFailView
+    Presenter -> Model : setStatus(message, refreshRequired)
+    Model -> View : Status changed
+    opt Refresh required
+        View -> Controller : loadMeals()
+    end
+    View --> User : Show confirmation or error
+end
+@enduml

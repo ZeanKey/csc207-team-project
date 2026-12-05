@@ -56,19 +56,36 @@ public final class AddPantryItemDialog extends JPanel {
                                      Function<String, List<String>> suggestIngredients) {
         final AddPantryItemDialog content =
                 new AddPantryItemDialog(controller, viewModel, suggestIngredients);
-        final JDialog dialog = new JDialog(owner, "Add ingredient",
-                Dialog.ModalityType.APPLICATION_MODAL);
-        dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
-        dialog.setContentPane(content);
-        dialog.getRootPane().setDefaultButton(content.saveButton);
-        dialog.pack();
-        dialog.setLocationRelativeTo(owner);
-        dialog.setVisible(true);
+        content.open(owner);
         return content.saved;
     }
 
-    AddPantryItemDialog(AddPantryItemController controller, AddPantryItemViewModel viewModel,
-                       Function<String, List<String>> suggestIngredients) {
+    /**
+     * Shows this form in a modal window.
+     *
+     * @param owner the parent window
+     */
+    public void open(Window owner) {
+        final JDialog dialog = new JDialog(owner, "Add ingredient",
+                Dialog.ModalityType.APPLICATION_MODAL);
+        dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+        dialog.setContentPane(this);
+        dialog.getRootPane().setDefaultButton(saveButton);
+        dialog.pack();
+        dialog.setLocationRelativeTo(owner);
+        dialog.setVisible(true);
+    }
+
+    /**
+     * Creates the form for a single add attempt.
+     *
+     * @param controller the save controller
+     * @param viewModel the save result model
+     * @param suggestIngredients a lookup against the loaded ingredient catalog
+     */
+    public AddPantryItemDialog(AddPantryItemController controller,
+                               AddPantryItemViewModel viewModel,
+                               Function<String, List<String>> suggestIngredients) {
         super(new BorderLayout(8, 8));
         this.controller = controller;
         this.viewModel = viewModel;

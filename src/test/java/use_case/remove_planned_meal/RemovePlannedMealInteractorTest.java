@@ -33,6 +33,32 @@ class RemovePlannedMealInteractorTest {
         }
     }
 
+    /**
+     * Wraps a working data access object and can make reading or saving fail,
+     * like a damaged or read-only mealplans.json.
+     */
+    private static class FailingDataAccess implements RemovePlannedMealDataAccessInterface {
+        private final InMemoryMealPlanDataAccessObject saved = daoWithPasta();
+        private final boolean readFails;
+
+        FailingDataAccess(boolean readFails) {
+            this.readFails = readFails;
+        }
+
+        @Override
+        public MealPlan getMealPlan(LocalDate weekStart) {
+            if (readFails) {
+                throw new IllegalStateException("Could not read meal plan file");
+            }
+            return saved.getMealPlan(weekStart);
+        }
+
+        @Override
+        public void saveMealPlan(MealPlan mealPlan) {
+            throw new IllegalStateException("Could not write meal plan file");
+        }
+    }
+
     private static InMemoryMealPlanDataAccessObject daoWithPasta() {
         InMemoryMealPlanDataAccessObject dao = new InMemoryMealPlanDataAccessObject();
         MealPlan plan = new MealPlan(MONDAY);
@@ -103,5 +129,27 @@ class RemovePlannedMealInteractorTest {
 
         assertEquals(RemovePlannedMealInteractor.NO_MEAL, presenter.error);
         assertNull(dao.getMealPlan(MONDAY));
+    }
+
+    @Test
+    void showsErrorWhenSavedPlansCannotBeRead() {
+        CapturingPresenter presenter = new CapturingPresenter();
+
+        new RemovePlannedMealInteractor(new FailingDataAccess(true), presenter).execute(
+                new RemovePlannedMealInputData(MONDAY, DayOfWeek.TUESDAY, MealType.DINNER));
+
+        assertEquals(RemovePlannedMealInteractor.READ_FAILED, presenter.error);
+        assertNull(presenter.success);
+    }
+
+    @Test
+    void showsErrorWhenChangeCannotBeSaved() {
+        CapturingPresenter presenter = new CapturingPresenter();
+
+        new RemovePlannedMealInteractor(new FailingDataAccess(false), presenter).execute(
+                new RemovePlannedMealInputData(MONDAY, DayOfWeek.TUESDAY, MealType.DINNER));
+
+        assertEquals(RemovePlannedMealInteractor.SAVE_FAILED, presenter.error);
+        assertNull(presenter.success);
     }
 }

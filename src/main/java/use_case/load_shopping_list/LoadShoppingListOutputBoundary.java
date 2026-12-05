@@ -11,4 +11,11 @@ public interface LoadShoppingListOutputBoundary {
      * @param outputData the output data
      */
     void prepareSuccessView(LoadShoppingListOutputData outputData);
+
+    /**
+     * Presents a failed load.
+     *
+     * @param outputData the output data
+     */
+    void prepareFailView(LoadShoppingListOutputData outputData);
 }
