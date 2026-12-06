@@ -315,12 +315,15 @@ A read-only snapshot of a recipe. The data source supplies an ID intended to rem
 
 | Entity | 1 Recipes | 2 Fridge | 3 Plan | 4 Shopping | 5 Cooking |
 |---|---|---|---|---|---|
-| `IngredientName` | ✓ | ✓ | | ✓ | ✓ |
-| `Recipe`, `RecipeIngredient` | ✓ | | ✓ (via `PlannedMeal`) | ✓ (via `PlannedMeal`) | ✓ (via `PlannedMeal`) |
-| `Pantry`, `PantryItem`, `StockLevel` | | ✓ | | reads | writes |
-| `MealPlan`, `PlannedMeal`, `MealSlot` | writes (1c) | | ✓ | reads | writes `cooked` |
+| `IngredientName` | via `RecipeIngredient` | ✓ | via `RecipeIngredient` | ✓ | ✓ |
+| `Recipe` | ✓ (1b shows it; 1c turns it into a `PlannedMeal`) | | | | |
+| `RecipeIngredient` | ✓ | | ✓ (via `PlannedMeal`) | ✓ (via `PlannedMeal`) | ✓ (via `PlannedMeal`) |
+| `Pantry`, `PantryItem`, `StockLevel` | | ✓ | | reads | reads (checklist), writes (5a) |
+| `MealPlan`, `PlannedMeal`, `MealSlot`, `MealType` | writes (1c) | | ✓ | reads | reads, writes `cooked` (5a) |
 | `ShoppingList`, `ShoppingItem` | | | | ✓ | |
-| `CookingRecord` | | | | | ✓ |
+| `CookingRecord` | | | | | ✓ (5a writes, 5b reads) |
+
+Checked against the `entity` imports of each use case package. Use cases 3, 4 and 5 never use `Recipe`: a planned meal keeps its own snapshot of the recipe.
 
 ---
 
@@ -433,25 +436,31 @@ JSON is read and written with `org.json`, and HTTP calls use OkHttp, the same li
 
 ### Sequence Diagrams
 
-Sources are in [`plantuml/`](plantuml). The images below are rendered from those sources by the PlantUML server, so if you edit a `.puml` file, re-encode its link (e.g. `java -jar plantuml.jar -encodeurl file.puml`).
+Sources are in [`plantuml/`](plantuml). The images are rendered from the `.puml` files on `main` by the PlantUML server's proxy, so an edited diagram shows up here once its change is merged (GitHub may take a while to refresh its cached copy).
 
 #### Use Case 3: Plan the Week
 
 **3a. View the week** ([source](plantuml/uc3a-load-meal-plan.puml))
 
-![Use Case 3a sequence diagram](https://www.plantuml.com/plantuml/svg/VLHDRzim3BtxLn2vp0RI3biF0uocG9QqG85cBHQiknGOM8jnj2YI9z5D--z7oSv7kpMN81RV8yNtIB5cG_0Z44nGViwmX7jD6-0bmOPe1VcDGpKZD7S6RP5XoywswqVoMLXfsw37DOGbAhVHjeO5ca274VhJagreHY5WJMEZQmiLMHP-XXKx7slxJD2iAzsWPHXymoTT8sjdlw8V00QG4pW_ZnUxk7YDZMSpj9AxGzxFtW5kMuYn3XdR_3_siEM9i-oTCNt-2NiZhFtfCUvrx3DrcRZoATIjriU8KsGSLvM8bb8iiA87crzfG_yYRXz_KyL5gZ0Ttqg568CkUAp8dQUGd4ZK-2NStU4n_MPEaKcizAzNiViGNXOjXPEBP5i9bT7Lgai0CSCWY-SI5g-wQUiDJFpJG3ndPCe7wyXe8gDui0ljwSwxXZo_J9PeQr9vaKcAc2XMBsKCtGOQoJG4trfmTYu7Dg9YN739l1BecQfM2h1J-59awLIYqPvzyBMFJSjHrPvIP16xeyGzaIjxXf5eO0K1RY4RX9n2Mt0qfuIQU9istn4BMGR34F29LEeuG8Ns0yCZWITK6IJsoQuaBxtRo4J91DPeabwNpnKrSMa4t5TCdfRGU18hwGgrYKhato_7qrzNu-kRosaXu8GITEUbo1YpHTi8FTHUgw6iCGDvxtn6ij_fXh1mhLMGomRRrYG1QTtm2-pVYhUNtaRWOwBix_aw_5DKkMsvb_nquTqwZnLb2FBFdo0Ons4Oxw0jA44CmJgGcTMiAHJlTJzlqq8a0GwztLSweeMKhSWOARlk7ZAvIjTjUYE5CAWTi8Fl9Fj2OG1BRSLLiYhBkbm7Onfp7enmFvnfQKhu0izmrilU5nEzEl6pqGZcP6JT0M6XnNoLv81S56Z5c2g-uPP8aIfWDDejOb-vsqHClRoj6xGIOz6IAMNaOXTWSKt31rivjv92qMZ7Gv1dtfFI8dZu2m00)
+![Use Case 3a sequence diagram](https://www.plantuml.com/plantuml/proxy?fmt=svg&src=https://raw.githubusercontent.com/ZeanKey/csc207-team-project/main/plantuml/uc3a-load-meal-plan.puml)
 
 **3b. Move a meal** ([source](plantuml/uc3b-move-planned-meal.puml))
 
-![Use Case 3b move sequence diagram](https://www.plantuml.com/plantuml/svg/bLJ9Rjim4BthAmQ-r4ATzj2R40GGR0K8OiT1dGOf4C2WgR7CcY9LYehZl-yCwQr92xS7orpclLdU3Bto6k5RYp0KzFcoo61YNn04r2Wqz7bphuKnM4xe84r4vwtfwWMwf5qhqmWdQcXNehGRPIfO2jtYwGt-xD18d63RYWfphIe34eqdV2AajuwTkuIilPAg4SP3ZpsnqqU5cnw85dW1bvVyTtNrnlRt08VMU6UrHXU0G-yq0O-dP-0t75W8Ay1fI-XzTSvWHyABN4fADB0iXSHdqxzM6lVv72scYnyeVHgSZF8fEU4xY9Vl_EpWmPeNP5uOh_psJ4Jt3jjGweYa7I4FXtzpmrMUs19rG8NLhlPnGxY4DOEBgoXCHYfhIWUMYafSGgkj7u3KIgvZIBqas95zm6MmKjMAEc7b0Ul6RmEYVKiQ2Rnm5VfWSM09gcQ0hoWxZ_qDudf6TkHqwMmz4jkuu8G6pyRRSE9jRE009XBMziZnhW-QphCaQS9sPCugPK2XxCjqT9jI9siAKRnGyWrTjI25-U1XWU1Gb0a4zCN1gLyvkw7kecfLGXE7n-9LOkELDMIyynZqog1nI3BXjL2Qy-z_BVBH_3g_6HUZD46QDZ0s3gioqEEyUx5QvuZkflD9aOzt9AseCU2WeR9ZUHO-ooV5V3QUFkm8GWX2Sy9RaDR-2qS-vco-puVJwUqXdHF53toniyx7HE7C7_BRucx7PTSd69wS36fIkizbufP8ZzTHO1Rne31hoHQihbm9K-5HsA0stVsdjkUh-bWSr0NOIRDtzKVih0klHe1pJmwewMYcyOuK3HocJFYN11Z1uqXdq3KbHGSjnmZzogaIFiQ1BU7fKm_eRKRdh4kJY3YPTuOCGqNAVlfskYDl2SmueBu8BpzyZcI_0000)
+![Use Case 3b move sequence diagram](https://www.plantuml.com/plantuml/proxy?fmt=svg&src=https://raw.githubusercontent.com/ZeanKey/csc207-team-project/main/plantuml/uc3b-move-planned-meal.puml)
 
 **3b. Remove a meal** ([source](plantuml/uc3b-remove-planned-meal.puml))
 
-![Use Case 3b remove sequence diagram](https://www.plantuml.com/plantuml/svg/bLJ1Rjim3BthAuXSPcFfTjZDA0eOIGeKQDgYtOeU1XIAnBXQ5CcJvARv-v5od6HRXs07svB8Hpu-KaucMOHl4M4YwVLbKS4zhlqhWeGrIWj5lxspqZdKSpegXUoITzrwWK74bN6j378DyKLglp6kWQMq4Oyj-BD3ft2ECSe6QsiQ1mfT8hoGAld0188WxsIKQQLBCE9CdFJHu6O4CW8luFoSFnSNl_l-HN7YNGhUMWmPEad14lHmUZB05PFBr780sX9-KEaaUYgJh9MYSdESfLJutHMNnk9GrS7ZTl43LIfpccbzIsdO1htnpqm3F7lpWjndBfcqFSdfBc3CalTOsX5sV_YlHApst6kq6PLNknxq6y89xXsSNVGDggZRbWg2fI6XDKJhqnYKDMera1g9x4c8t9SAy0rLbx3O8AuU4j4OWvRRSPw_hziMIv4T2S1zEFY_qxMsIonVATYJ0Ane1GsceQ13af9cpoQ8yfLejcIAeAJxa621451g0Hbzja-RNeBVq2nGNOsq52FXx4rXcuntvBpBc9Mje0r8WkAbD9QhBUvdzVJvihwwdarBWNG_iZ9W8k2wJTkJ-9lRv_ciljvX_GeAvVsAcBD8cNdFcnNHaBmlZqBoe5GxOy5vZuozGgp2NY8MWprO7lKYNOC7PR9SPFjFSKwLzr0_plRo0FG2xLEzYtteyXN9S6xgc0gaySKRkSOSmsd1ZyWmWlVJMq7NQc87aJb2qGIZuUCmcngUFes0VaWOWW-bw357mysWITP45-L-aFCL629hu9Wyllbt1v_xOBy0)
+![Use Case 3b remove sequence diagram](https://www.plantuml.com/plantuml/proxy?fmt=svg&src=https://raw.githubusercontent.com/ZeanKey/csc207-team-project/main/plantuml/uc3b-remove-planned-meal.puml)
 
 #### Use Case 5: Log Cooking
 
-Sources: [5a Complete a meal](plantuml/uc5a-complete-meal.puml) and [5b View history](plantuml/uc5b-cooking-history.puml).
+**5a. Complete a meal** ([source](plantuml/uc5a-complete-meal.puml))
+
+![Use Case 5a sequence diagram](https://www.plantuml.com/plantuml/proxy?fmt=svg&src=https://raw.githubusercontent.com/ZeanKey/csc207-team-project/main/plantuml/uc5a-complete-meal.puml)
+
+**5b. View cooking history** ([source](plantuml/uc5b-cooking-history.puml))
+
+![Use Case 5b sequence diagram](https://www.plantuml.com/plantuml/proxy?fmt=svg&src=https://raw.githubusercontent.com/ZeanKey/csc207-team-project/main/plantuml/uc5b-cooking-history.puml)
 
 ---
 
