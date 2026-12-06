@@ -1,5 +1,26 @@
 # MealMate
 
+A Java Swing desktop app that plans a week of meals from what is in your fridge: find recipes, plan the week, shop for what is missing, and log what you cooked.
+
+**Current status:** all five use cases are merged and reachable from one window (`app.Main`) through the nav bar: Recipes, Fridge, Meal Plan, Shopping List and Cook. Recipes come from TheMealDB; the fridge, meal plans, shopping list and cooking history are saved as JSON files. 269 tests pass, with 100% line coverage of the Entity and Use Case layers (see [Testing and Code Quality](#testing-and-code-quality)).
+
+## Contents
+
+- [Team Information](#team-information)
+- [Project Domain](#project-domain)
+- [User Stories](#user-stories)
+- [Use Cases](#use-cases)
+- [Minimal Viable Product (MVP)](#minimal-viable-product-mvp)
+- [Interactors](#interactors)
+- [Entities](#entities)
+- [API Usage](#api-usage)
+- [View Architecture](#view-architecture)
+- [Data Access](#data-access)
+- [Design Diagrams](#design-diagrams)
+- [How to Run](#how-to-run)
+- [Testing and Code Quality](#testing-and-code-quality)
+- [Notes](#notes)
+
 ---
 
 ## Team Information
@@ -383,7 +404,7 @@ We follow ca-login: a `CardLayout` panel controlled by `ViewManager`, whose stat
 
 1. **A Presenter only writes to its own use case's ViewModel.** No member's Presenter ever changes another member's ViewModel. Presenters may switch the visible View through `ViewManagerModel`, as in ca-login's `LoginPresenter`.
 2. **Nobody calls another member's Controller.** A View only holds the Controllers of its own lead's use cases. When a use case needs data that another use case produces, it gets it through its own data access interface, and the DAO that owns that file implements that interface too (see [Data Access](#data-access)). For example, 1c (add to plan) declares `AddToMealPlanDataAccessInterface`, and `FileMealPlanDataAccessObject`, which also serves 3, implements it. Members' pages are connected only through the nav bar.
-3. **Views reload whenever they are shown.** Each owner provides a small "load" use case (2a, 3a, loading the saved list in 4, 5b). We add one thing to ca-login's `ViewManager`: every View implements `onShown()`, and `ViewManager` calls it each time a View becomes visible, no matter who switched to it (the nav bar, a Back button, or a Presenter). `onShown()` calls the View's own load controller. So when 1c adds a meal or 5a changes the fridge, the Meal Plan and Fridge pages show the new data the next time they appear, with no messages between members' code.
+3. **Views reload whenever they are shown.** Each owner provides a small "load" use case (2a, 3a, loading the saved list in 4, 5b). We add one thing to ca-login's `ViewManager`: a page that shows saved data registers an action when it is added (`addView(name, page, page::onShown)`), and `ViewManager` runs it each time that page becomes visible, no matter who switched to it (the nav bar, a Back button, or a Presenter). The Fridge, Meal Plan, Shopping List and Cook pages use this to call their own load controller. So when 1c adds a meal or 5a changes the fridge, the Meal Plan and Fridge pages show the new data the next time they appear, with no messages between members' code. The Recipes pages register an empty action, because they only show what the user just searched for or opened.
 4. **Moving between pages happens only inside one member's own Views** (search ↔ details, Cook ↔ History), through their own Presenters.
 
 So each member's code depends only on the shared entities, the shared `ViewManagerModel`, and the data access interfaces their own use cases declare.
@@ -406,20 +427,9 @@ Following ca-login, each use case declares the small data access interface it ne
 
 JSON is read and written with `org.json`, and HTTP calls use OkHttp, the same libraries as ca-login.
 
-**Shared foundation that must be merged into `main` before anyone starts their use case:**
-- All entities above, with unit tests (`IngredientName` in particular)
-- `ViewManager`, `ViewManagerModel`, the main window with the nav bar, and an `AppBuilder` with an empty slot per View
-- The data access interfaces for each use case (method signatures only), plus in-memory versions
-
 ---
 
 ## Design Diagrams
-
-TODO
-
-### UML Class Diagram
-
-TODO
 
 ### Sequence Diagrams
 
@@ -439,7 +449,9 @@ Sources are in [`plantuml/`](plantuml). The images below are rendered from those
 
 ![Use Case 3b remove sequence diagram](https://www.plantuml.com/plantuml/svg/bLJ1Rjim3BthAuXSPcFfTjZDA0eOIGeKQDgYtOeU1XIAnBXQ5CcJvARv-v5od6HRXs07svB8Hpu-KaucMOHl4M4YwVLbKS4zhlqhWeGrIWj5lxspqZdKSpegXUoITzrwWK74bN6j378DyKLglp6kWQMq4Oyj-BD3ft2ECSe6QsiQ1mfT8hoGAld0188WxsIKQQLBCE9CdFJHu6O4CW8luFoSFnSNl_l-HN7YNGhUMWmPEad14lHmUZB05PFBr780sX9-KEaaUYgJh9MYSdESfLJutHMNnk9GrS7ZTl43LIfpccbzIsdO1htnpqm3F7lpWjndBfcqFSdfBc3CalTOsX5sV_YlHApst6kq6PLNknxq6y89xXsSNVGDggZRbWg2fI6XDKJhqnYKDMera1g9x4c8t9SAy0rLbx3O8AuU4j4OWvRRSPw_hziMIv4T2S1zEFY_qxMsIonVATYJ0Ane1GsceQ13af9cpoQ8yfLejcIAeAJxa621451g0Hbzja-RNeBVq2nGNOsq52FXx4rXcuntvBpBc9Mje0r8WkAbD9QhBUvdzVJvihwwdarBWNG_iZ9W8k2wJTkJ-9lRv_ciljvX_GeAvVsAcBD8cNdFcnNHaBmlZqBoe5GxOy5vZuozGgp2NY8MWprO7lKYNOC7PR9SPFjFSKwLzr0_plRo0FG2xLEzYtteyXN9S6xgc0gaySKRkSOSmsd1ZyWmWlVJMq7NQc87aJb2qGIZuUCmcngUFes0VaWOWW-bw357mysWITP45-L-aFCL629hu9Wyllbt1v_xOBy0)
 
-Use Cases 1, 2, 4 and 5: TODO
+#### Use Case 5: Log Cooking
+
+Sources: [5a Complete a meal](plantuml/uc5a-complete-meal.puml) and [5b View history](plantuml/uc5b-cooking-history.puml).
 
 ---
 
@@ -452,9 +464,6 @@ Use Cases 1, 2, 4 and 5: TODO
 The first run downloads the ingredient list from TheMealDB into `cache/ingredients.json`, so the Fridge page needs an internet connection once. Searching and opening recipes always need a connection. Your fridge, meal plans, shopping list and cooking history are saved as JSON under `data/` in the working directory; delete that folder to start fresh.
 
 ### Cook and History (5a and 5b)
-
-Sequence diagrams for [5a Complete a meal](plantuml/uc5a-complete-meal.puml) and
-[5b View history](plantuml/uc5b-cooking-history.puml).
 
 #### Demo in the shared app
 
