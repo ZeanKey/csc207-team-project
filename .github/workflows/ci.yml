@@ -17,8 +17,42 @@ jobs:
           java-version: '17'
           cache: maven
 
-      - name: Run tests
+      - name: Run tests (with coverage)
         run: mvn -B -Djava.awt.headless=true test
+
+      - name: Summarize test coverage
+        if: always()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import collections, csv, os
+          path = 'target/site/jacoco/jacoco.csv'
+          if not os.path.exists(path):
+              print('The coverage report was not created.')
+              raise SystemExit
+          layers = collections.defaultdict(lambda: [0, 0])
+          missed = []
+          for row in csv.DictReader(open(path)):
+              package = row['PACKAGE']
+              layer = 'entity' if package == 'entity' else package.split('.')[0]
+              lost, hit = int(row['LINE_MISSED']), int(row['LINE_COVERED'])
+              layers[layer][0] += lost
+              layers[layer][1] += hit
+              if layer in ('entity', 'use_case') and lost:
+                  missed.append(f"{package}.{row['CLASS']}: {lost} line(s)")
+          print('## Line coverage by layer')
+          print('Milestone 4 requires 100% for the Entity and Use Case layers.')
+          print()
+          print('| Layer | Line coverage |')
+          print('|---|---|')
+          for layer, (lost, hit) in sorted(layers.items()):
+              total = lost + hit
+              print(f'| {layer} | {100 * hit / total:.1f}% ({hit}/{total}) |' if total else f'| {layer} | - |')
+          if missed:
+              print()
+              print('Uncovered lines in Entity and Use Case classes:')
+              for line in missed:
+                  print(f'- {line}')
+          PY
 
       - name: Run Checkstyle (reports only, never fails the build)
         run: mvn -B checkstyle:check
@@ -48,3 +82,10 @@ jobs:
         with:
           name: checkstyle-report
           path: target/checkstyle-result.xml
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-report
+          path: target/site/jacoco/
