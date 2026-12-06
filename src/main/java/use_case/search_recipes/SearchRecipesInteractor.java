@@ -34,7 +34,8 @@ public final class SearchRecipesInteractor implements SearchRecipesInputBoundary
      */
     @Override
     public void execute(SearchRecipesInputData inputData) {
-        if (inputData == null || inputData.getKeyword() == null || inputData.getKeyword().isBlank()) {
+        if (inputData == null || inputData.getKeyword() == null
+                || inputData.getKeyword().isBlank()) {
             presenter.prepareFailView("Please enter a search keyword.");
             return;
         }
@@ -49,7 +50,8 @@ public final class SearchRecipesInteractor implements SearchRecipesInputBoundary
                     ? dataAccess.searchByName(keyword) : dataAccess.searchByIngredient(keyword);
         }
         catch (IOException exception) {
-            presenter.prepareFailView("The recipe service could not complete the search. Please try again.");
+            presenter.prepareFailView(
+                    "The recipe service could not complete the search. Please try again.");
             return;
         }
         final List<RecipeSummaryOutputData> results = new ArrayList<>();

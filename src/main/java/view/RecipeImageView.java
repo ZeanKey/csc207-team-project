@@ -33,16 +33,21 @@ import java.util.concurrent.Executors;
  */
 public final class RecipeImageView extends JPanel {
     private static final String PLACEHOLDER = "No image";
+    private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(5);
+    private static final Duration READ_TIMEOUT = Duration.ofSeconds(5);
+    private static final Duration CALL_TIMEOUT = Duration.ofSeconds(10);
+    private static final int IMAGE_THREADS = 4;
     private static final OkHttpClient CLIENT = new OkHttpClient.Builder()
-            .connectTimeout(Duration.ofSeconds(5))
-            .readTimeout(Duration.ofSeconds(5))
-            .callTimeout(Duration.ofSeconds(10))
+            .connectTimeout(CONNECT_TIMEOUT)
+            .readTimeout(READ_TIMEOUT)
+            .callTimeout(CALL_TIMEOUT)
             .build();
-    private static final ExecutorService IMAGE_WORKERS = Executors.newFixedThreadPool(4, runnable -> {
-        Thread thread = new Thread(runnable, "recipe-image-loader");
-        thread.setDaemon(true);
-        return thread;
-    });
+    private static final ExecutorService IMAGE_WORKERS =
+            Executors.newFixedThreadPool(IMAGE_THREADS, runnable -> {
+                Thread thread = new Thread(runnable, "recipe-image-loader");
+                thread.setDaemon(true);
+                return thread;
+            });
 
     private final JLabel imageLabel = new JLabel(PLACEHOLDER, SwingConstants.CENTER);
     private final int imageWidth;
@@ -170,7 +175,8 @@ public final class RecipeImageView extends JPanel {
         BufferedImage scaled = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
         Graphics2D graphics = scaled.createGraphics();
         try {
-            graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                    RenderingHints.VALUE_INTERPOLATION_BILINEAR);
             graphics.drawImage(image, 0, 0, width, height, null);
         }
         finally {
@@ -181,12 +187,14 @@ public final class RecipeImageView extends JPanel {
 
     private static boolean isSupported(URI uri) {
         return uri != null && ("http".equalsIgnoreCase(uri.getScheme())
-                || "https".equalsIgnoreCase(uri.getScheme()) || "file".equalsIgnoreCase(uri.getScheme())
+                || "https".equalsIgnoreCase(uri.getScheme())
+                || "file".equalsIgnoreCase(uri.getScheme())
                 || "jar".equalsIgnoreCase(uri.getScheme()));
     }
 
     private static BufferedImage readImage(URI uri) throws IOException {
-        if ("http".equalsIgnoreCase(uri.getScheme()) || "https".equalsIgnoreCase(uri.getScheme())) {
+        if ("http".equalsIgnoreCase(uri.getScheme())
+                || "https".equalsIgnoreCase(uri.getScheme())) {
             Request request = new Request.Builder().url(uri.toString()).get().build();
             try (Response response = CLIENT.newCall(request).execute()) {
                 ResponseBody body = response.body();
@@ -199,8 +207,8 @@ public final class RecipeImageView extends JPanel {
 
         URLConnection connection = uri.toURL().openConnection();
         connection.setUseCaches(false);
-        connection.setConnectTimeout(5000);
-        connection.setReadTimeout(5000);
+        connection.setConnectTimeout((int) CONNECT_TIMEOUT.toMillis());
+        connection.setReadTimeout((int) READ_TIMEOUT.toMillis());
         try (InputStream stream = connection.getInputStream()) {
             return ImageIO.read(stream);
         }
