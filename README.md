@@ -323,8 +323,6 @@ A read-only snapshot of a recipe. The data source supplies an ID intended to rem
 | `list.php?i=list` | All known ingredient names | 2b (catalog) | In use; cached in `cache/ingredients.json` (`MealDbIngredientCatalogDataAccessObject`) |
 | `random.php` | One random recipe | 1 (extension) | Not implemented |
 
-All four endpoints in use returned the expected data when checked by hand on 2026-12-05.
-
 **What the responses look like** (abridged from real responses):
 
 A full recipe (`search.php`, `lookup.php`):
@@ -363,7 +361,7 @@ The ingredient list (`list.php?i=list`), several hundred entries and about 600 K
 - Ingredients come as 20 numbered pairs (`strIngredient1`…`strIngredient20`, `strMeasure1`…`strMeasure20`). Unused pairs are `""` or `null`, so the parser has to skip both.
 - **Amounts can't be calculated with.** Measures are free text with different units for every ingredient ("1 pound", "1 tin", "6 leaves", "sprinkling"), and the fridge doesn't know how many grams of anything it holds. That is why the fridge uses a stock level (enough / running low) instead of quantities, and why the user tells the app what was used up after cooking.
 - **Names aren't spelled consistently.** The catalog says `"Chicken"`, recipes use lowercase like `"garlic"`, and the filter endpoint expects `chicken_breast`. `IngredientName` normalizes all of these.
-- When nothing matches, `search.php` and `filter.php` return `{"meals": null}` (confirmed on 2026-12-05). The parser treats `null` like an empty list, so the user sees "no recipes found" rather than an error.
+- When nothing matches, `search.php` and `filter.php` return `{"meals": null}`. The parser treats `null` like an empty list, so the user sees "no recipes found" rather than an error.
 
 ---
 
@@ -505,4 +503,4 @@ Results on `main` at `7a04a9d` (2026-12-05):
 
 **Known limitations (by design):**
 - The app doesn't track amounts, only whether an ingredient is there and whether it's running low (see API Usage for why).
-- If a recipe spells an ingredient in a way the catalog doesn't (e.g. "chopped tomatoes" vs "Tomatoes"), the shopping list treats it as missing. `IngredientName` merges different spellings of the same ingredient (see its alias table), but on purpose not related ingredients like these.
+- If a recipe names an ingredient differently from the fridge item (e.g. "chopped tomatoes" in the recipe, "Tomatoes" in the fridge), the shopping list counts it as missing. `IngredientName` treats different spellings of the same ingredient as equal (see its alias table), but on purpose keeps related ingredients like these apart, so the list never assumes you have something you don't.
