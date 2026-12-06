@@ -1,6 +1,7 @@
 package data_access;
 
 import entity.Recipe;
+import use_case.add_to_meal_plan.AddToMealPlanRecipeDataAccessInterface;
 import use_case.view_recipe.RecipeSnapshotDataAccessInterface;
 
 import java.util.Map;
@@ -14,7 +15,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * when the application closes. One instance should be shared by every use case
  * that works with the recipe a user is looking at.
  */
-public final class InMemoryRecipeSnapshotDataAccessObject implements RecipeSnapshotDataAccessInterface {
+public final class InMemoryRecipeSnapshotDataAccessObject
+        implements RecipeSnapshotDataAccessInterface, AddToMealPlanRecipeDataAccessInterface {
     private final Map<String, Recipe> snapshots = new ConcurrentHashMap<>();
 
     /**
@@ -39,7 +41,8 @@ public final class InMemoryRecipeSnapshotDataAccessObject implements RecipeSnaps
      * @return the stored recipe, or an empty optional if the handle is unknown
      * @throws NullPointerException if handle is null
      */
-    public Optional<Recipe> get(String handle) {
+    @Override
+    public Optional<Recipe> findSnapshot(String handle) {
         return Optional.ofNullable(snapshots.get(Objects.requireNonNull(handle)));
     }
 }

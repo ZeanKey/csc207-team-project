@@ -21,6 +21,7 @@ import entity.RecipeIngredient;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+import use_case.add_to_meal_plan.AddToMealPlanDataAccessInterface;
 import use_case.generate_shopping_list.MealPlanReader;
 import use_case.load_meal_plan.LoadMealPlanDataAccessInterface;
 import use_case.move_planned_meal.MovePlannedMealDataAccessInterface;
@@ -49,6 +50,7 @@ public class FileMealPlanDataAccessObject
         implements LoadMealPlanDataAccessInterface,
         RemovePlannedMealDataAccessInterface,
         MovePlannedMealDataAccessInterface,
+        AddToMealPlanDataAccessInterface,
         MealPlanReader {
     private static final String KEY_WEEKS = "weeks";
     private static final String KEY_DAY = "day";

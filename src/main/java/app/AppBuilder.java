@@ -7,6 +7,8 @@ import data_access.FileShoppingListDataAccessObject;
 import data_access.InMemoryRecipeSnapshotDataAccessObject;
 import data_access.MealDbRecipeDataAccessObject;
 import interface_adapter.ViewManagerModel;
+import interface_adapter.add_to_meal_plan.AddToMealPlanController;
+import interface_adapter.add_to_meal_plan.AddToMealPlanPresenter;
 import interface_adapter.add_pantry_item.AddPantryItemController;
 import interface_adapter.add_pantry_item.AddPantryItemPresenter;
 import interface_adapter.add_pantry_item.AddPantryItemViewModel;
@@ -39,6 +41,7 @@ import interface_adapter.update_stock_level.UpdateStockLevelPresenter;
 import interface_adapter.view_recipe.ViewRecipeController;
 import interface_adapter.view_recipe.ViewRecipePresenter;
 import use_case.add_pantry_item.AddPantryItemInteractor;
+import use_case.add_to_meal_plan.AddToMealPlanInteractor;
 import use_case.add_pantry_item.FridgeIngredientCatalog;
 import use_case.generate_shopping_list.DefaultShoppingNeedPolicy;
 import use_case.generate_shopping_list.GenerateShoppingListInteractor;
@@ -126,7 +129,8 @@ public class AppBuilder {
     }
 
     /**
-     * Adds the Recipes page (Use Case 1a) and the recipe details page (1b).
+     * Adds the Recipes page (Use Case 1a) and the recipe details page (1b),
+     * with "Add to plan" (1c) on the details page.
      * The details page has no navigation button: it is opened by choosing a
      * search result, and its "Back" button returns to the Recipes page.
      *
@@ -151,8 +155,14 @@ public class AppBuilder {
                                         searchViewModel)))));
         addPage("Recipes", SearchRecipesViewModel.VIEW_NAME,
                 searchView, () -> { });
-        viewManager.addView(RecipeDetailViewModel.VIEW_NAME,
-                new RecipeDetailView(detailViewModel, viewManagerModel),
+        final RecipeDetailView detailView =
+                new RecipeDetailView(detailViewModel, viewManagerModel);
+        detailView.setAddToMealPlanController(new AddToMealPlanController(
+                new AddToMealPlanInteractor(recipeSnapshots,
+                        mealPlanDataAccess,
+                        new AddToMealPlanPresenter(detailViewModel),
+                        Clock.systemDefaultZone())));
+        viewManager.addView(RecipeDetailViewModel.VIEW_NAME, detailView,
                 () -> { });
         return this;
     }
