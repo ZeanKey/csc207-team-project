@@ -1,0 +1,92 @@
+@startuml data-access
+allowmixing
+skinparam shadowing false
+skinparam defaultFontSize 11
+skinparam packageStyle rectangle
+skinparam nodesep 8
+skinparam ranksep 70
+skinparam ArrowColor #333333
+skinparam package {
+  FontColor black
+  BorderColor white
+  TitleAlignment right
+}
+skinparam class {
+  BackgroundColor white
+  BorderColor black
+}
+hide empty members
+
+  together {
+    interface "SearchRecipes\nDataAccessInterface\n<b>1a</b>" as I1a #pink
+    interface "ViewRecipe\nDataAccessInterface\n<b>1b</b>" as I1b #pink
+  }
+  together {
+    interface "RecipeSnapshot\nDataAccessInterface\n<b>1b</b>" as I1bs #pink
+    interface "AddToMealPlanRecipe\nDataAccessInterface\n<b>1c</b>" as I1cr #pink
+  }
+  together {
+    interface "AddToMealPlan\nDataAccessInterface\n<b>1c</b>" as I1c #pink
+    interface "LoadMealPlan\nDataAccessInterface\n<b>3a</b>" as I3a #pink
+    interface "MovePlannedMeal\nDataAccessInterface\n<b>3b</b>" as I3m #pink
+    interface "RemovePlannedMeal\nDataAccessInterface\n<b>3b</b>" as I3r #pink
+    interface "MealPlanReader\n<b>4a</b>" as I4m #pink
+  }
+  together {
+    interface "LoadPantry\nDataAccessInterface\n<b>2a</b>" as I2a #pink
+    interface "AddPantryItem\nDataAccessInterface\n<b>2b</b>" as I2b #pink
+    interface "UpdateStockLevel\nDataAccessInterface\n<b>2c</b>" as I2u #pink
+    interface "RemovePantryItem\nDataAccessInterface\n<b>2c</b>" as I2r #pink
+    interface "PantryReader\n<b>4a</b>" as I4p #pink
+  }
+  together {
+    interface "LoadShoppingList\nDataAccessInterface\n<b>4</b>" as I4l #pink
+    interface "GenerateShoppingList\nDataAccessInterface\n<b>4a</b>" as I4g #pink
+    interface "ToggleBought\nDataAccessInterface\n<b>4b</b>" as I4t #pink
+  }
+  interface "LoadUncookedMeals, PrepareChecklist,\nCompleteMeal, LoadCookingHistory\ndata access interfaces\n<b>5a, 5b</b>" as I5 #pink
+
+  class "MealDbRecipe\nDataAccessObject" as DMeal #lightblue
+  class "InMemoryRecipeSnapshot\nDataAccessObject" as DSnap #lightblue
+  class "FileMealPlan\nDataAccessObject" as DPlan #lightblue
+  class "FilePantry\nDataAccessObject" as DPantry #lightblue
+  class "FileShoppingList\nDataAccessObject" as DShop #lightblue
+  class "SharedCooking\nDataAccessObject" as DCook #lightblue
+  cloud "TheMealDB API" as API
+  database "data/mealplans.json" as FPlan
+  database "data/pantry.json" as FPantry
+  database "data/shopping_list.json" as FShop
+  database "data/cooking_log.json" as FCook
+
+DMeal .up.|> I1a
+DMeal .up.|> I1b
+DSnap .up.|> I1bs
+DSnap .up.|> I1cr
+DPlan .up.|> I1c
+DPlan .up.|> I3a
+DPlan .up.|> I3m
+DPlan .up.|> I3r
+DPlan .up.|> I4m
+DPantry .up.|> I2a
+DPantry .up.|> I2b
+DPantry .up.|> I2u
+DPantry .up.|> I2r
+DPantry .up.|> I4p
+DShop .up.|> I4l
+DShop .up.|> I4g
+DShop .up.|> I4t
+DCook .up.|> I5
+
+DMeal -down-> API
+DPlan -down-> FPlan
+DPantry -down-> FPantry
+DShop -down-> FShop
+DCook -down-> FCook
+DCook -left-> DPantry : uses
+
+DMeal -[hidden]right- DSnap
+DSnap -[hidden]right- DPlan
+DPlan -[hidden]right- DPantry
+DPantry -[hidden]right- DShop
+
+@enduml

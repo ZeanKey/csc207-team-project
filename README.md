@@ -405,18 +405,26 @@ We follow ca-login: a `CardLayout` panel controlled by `ViewManager`, whose stat
 
 **Rules for how Views work together:**
 
-1. **A Presenter only writes to its own use case's ViewModel.** No member's Presenter ever changes another member's ViewModel. Presenters may switch the visible View through `ViewManagerModel`, as in ca-login's `LoginPresenter`.
+1. **A Presenter only writes to its own use case's ViewModel.** No member's Presenter ever changes another member's ViewModel. Presenters may switch the visible View through `ViewManagerModel`, as in ca-login's `LoginPresenter`; at the moment only Use Case 1 does this (search ↔ details).
 2. **Nobody calls another member's Controller.** A View only holds the Controllers of its own lead's use cases. When a use case needs data that another use case produces, it gets it through its own data access interface, and the DAO that owns that file implements that interface too (see [Data Access](#data-access)). For example, 1c (add to plan) declares `AddToMealPlanDataAccessInterface`, and `FileMealPlanDataAccessObject`, which also serves 3, implements it. Members' pages are connected only through the nav bar.
 3. **Views reload whenever they are shown.** Each owner provides a small "load" use case (2a, 3a, loading the saved list in 4, 5b). We add one thing to ca-login's `ViewManager`: a page that shows saved data registers an action when it is added (`addView(name, page, page::onShown)`), and `ViewManager` runs it each time that page becomes visible, no matter who switched to it (the nav bar, a Back button, or a Presenter). The Fridge, Meal Plan, Shopping List and Cook pages use this to call their own load controller. So when 1c adds a meal or 5a changes the fridge, the Meal Plan and Fridge pages show the new data the next time they appear, with no messages between members' code. The Recipes pages register an empty action, because they only show what the user just searched for or opened.
 4. **Moving between pages happens only inside one member's own Views** (search ↔ details, Cook ↔ History), through their own Presenters.
 
-So each member's code depends only on the shared entities, the shared `ViewManagerModel`, and the data access interfaces their own use cases declare.
+So each member's code depends only on the shared entities, the shared app shell (`ViewManagerModel`, `ViewManager`, the nav bar), and the data access interfaces their own use cases declare. The one deliberate exception is the Meal Plan page (Use Case 3), which reuses Use Case 1's `RecipeDetailPanel` and `RecipeDetailState` to show a planned recipe (#103, #111).
+
+![Dependencies of each member's code](https://www.plantuml.com/plantuml/proxy?fmt=svg&src=https://raw.githubusercontent.com/ZeanKey/csc207-team-project/main/plantuml/view-architecture.puml)
+
+([source](plantuml/view-architecture.puml))
 
 ---
 
 ## Data Access
 
-Following ca-login, each use case declares the small data access interface it needs, and one class per stored file implements all the interfaces that touch that file. For example, `FileMealPlanDataAccessObject` implements the interfaces of 1c, 3a, 3b, 4a, 5a and 5c. Every interface also gets an in-memory implementation for unit tests and for working before the file version is ready.
+Following ca-login, each use case declares the small data access interface it needs, and one class per stored file implements all the interfaces that touch that file. For example, `FileMealPlanDataAccessObject` implements the interfaces of 1c, 3a, 3b and 4a, and `SharedCookingDataAccessObject` reuses it for 5a. Several interfaces also have in-memory implementations, used by unit tests and the demos.
+
+![Data access interfaces and the classes that implement them](https://www.plantuml.com/plantuml/proxy?fmt=svg&src=https://raw.githubusercontent.com/ZeanKey/csc207-team-project/main/plantuml/data-access.puml)
+
+([source](plantuml/data-access.puml))
 
 | Stored data | File | Read by | Written by |
 |---|---|---|---|
@@ -433,6 +441,12 @@ JSON is read and written with `org.json`, and HTTP calls use OkHttp, the same li
 ---
 
 ## Design Diagrams
+
+### Architecture Overview
+
+The layers and their dependencies, drawn on the course's Clean Architecture Typical Scenario Diagram with our own classes ([source](plantuml/architecture-layers.puml)). See also the diagrams under [View Architecture](#view-architecture) and [Data Access](#data-access).
+
+![Clean Architecture layers of MealMate](https://www.plantuml.com/plantuml/proxy?fmt=svg&src=https://raw.githubusercontent.com/ZeanKey/csc207-team-project/main/plantuml/architecture-layers.puml)
 
 ### Sequence Diagrams
 
