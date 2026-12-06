@@ -63,13 +63,24 @@ class MealPlanViewTest {
     }
 
     @Test
-    void selectingAMealShowsItsIngredients() {
+    void selectingAMealShowsItsRecipe() {
         button(DayOfWeek.MONDAY, MealType.DINNER).doClick();
 
-        assertEquals("Pasta", view.getSelectedTitle().getText());
-        assertTrue(view.getIngredientsArea().getText().contains("3 cloves"));
+        assertEquals("Dinner, Monday", view.getSelectedTitle().getText());
+        assertEquals("Not cooked yet", view.getSelectedStatus().getText());
+        assertEquals("Pasta", view.getRecipePanel().getShownName());
+        assertTrue(view.getRecipePanel().getShownIngredients().contains("3 cloves"));
         assertTrue(view.getRemoveButton().isEnabled());
         assertTrue(view.getMoveButton().isEnabled());
+    }
+
+    @Test
+    void selectingACookedMealSaysItIsCooked() {
+        button(DayOfWeek.TUESDAY, MealType.BREAKFAST).doClick();
+
+        assertEquals("Breakfast, Tuesday", view.getSelectedTitle().getText());
+        assertEquals("Cooked", view.getSelectedStatus().getText());
+        assertEquals("Pancakes", view.getRecipePanel().getShownName());
     }
 
     @Test
@@ -79,6 +90,24 @@ class MealPlanViewTest {
         assertEquals("Empty slot", view.getSelectedTitle().getText());
         assertFalse(view.getRemoveButton().isEnabled());
         assertFalse(view.getMoveButton().isEnabled());
+    }
+
+    @Test
+    void selectingAnEmptySlotClearsTheRecipe() {
+        button(DayOfWeek.MONDAY, MealType.DINNER).doClick();
+        button(DayOfWeek.SUNDAY, MealType.LUNCH).doClick();
+
+        assertEquals("", view.getRecipePanel().getShownName());
+        assertEquals("", view.getRecipePanel().getShownIngredients());
+    }
+
+    @Test
+    void removingTheSelectedMealClearsTheRecipe() {
+        button(DayOfWeek.MONDAY, MealType.DINNER).doClick();
+        view.getRemoveButton().doClick();
+
+        assertEquals("Empty slot", view.getSelectedTitle().getText());
+        assertEquals("", view.getRecipePanel().getShownName());
     }
 
     @Test
@@ -101,7 +130,8 @@ class MealPlanViewTest {
 
         assertEquals("-", button(DayOfWeek.MONDAY, MealType.DINNER).getText());
         assertTrue(button(DayOfWeek.SATURDAY, MealType.LUNCH).getText().contains("Pasta"));
-        assertEquals("Pasta", view.getSelectedTitle().getText());
+        assertEquals("Lunch, Saturday", view.getSelectedTitle().getText());
+        assertEquals("Pasta", view.getRecipePanel().getShownName());
         assertEquals("Moved Pasta.", view.getMessageLabel().getText());
         assertTrue(dao.getMealPlan(THIS_MONDAY).getMeals()
                 .containsKey(new MealSlot(DayOfWeek.SATURDAY, MealType.LUNCH)));

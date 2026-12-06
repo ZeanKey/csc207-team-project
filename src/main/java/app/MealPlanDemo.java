@@ -22,6 +22,7 @@ import view.MealPlanView;
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
+import java.net.URI;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;
@@ -34,7 +35,9 @@ import java.util.List;
 public final class MealPlanDemo {
 
     private static final int WINDOW_WIDTH = 1000;
-    private static final int WINDOW_HEIGHT = 460;
+    private static final int WINDOW_HEIGHT = 600;
+    private static final String PASTA_PICTURE =
+            "https://www.themealdb.com/images/media/meals/ustsqw1468250014.jpg";
 
     private MealPlanDemo() {
     }
@@ -88,7 +91,11 @@ public final class MealPlanDemo {
     private static MealPlan sampleMealPlan(LocalDate weekStart) {
         MealPlan plan = new MealPlan(weekStart);
         plan.assign(new MealSlot(DayOfWeek.MONDAY, MealType.DINNER),
-                new PlannedMeal("52771", "Spicy Arrabiata Penne", List.of(
+                new PlannedMeal("52771", "Spicy Arrabiata Penne", "Vegetarian", "Italian",
+                        "Boil the penne in salted water. Gently fry the garlic in the "
+                                + "olive oil, then toss in the drained pasta and top with "
+                                + "Parmigiano-Reggiano.",
+                        URI.create(PASTA_PICTURE), List.of(
                         ingredient("penne rigate", "1 pound"),
                         ingredient("olive oil", "1/4 cup"),
                         ingredient("garlic", "3 cloves"),

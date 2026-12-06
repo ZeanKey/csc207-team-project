@@ -8,6 +8,7 @@ import entity.PlannedMeal;
 import entity.RecipeIngredient;
 import interface_adapter.load_meal_plan.LoadMealPlanPresenter;
 import interface_adapter.move_planned_meal.MovePlannedMealPresenter;
+import interface_adapter.recipe_detail.RecipeDetailState;
 import interface_adapter.remove_planned_meal.RemovePlannedMealPresenter;
 import org.junit.jupiter.api.Test;
 import use_case.load_meal_plan.LoadMealPlanOutputData;
@@ -15,6 +16,7 @@ import use_case.meal_plan.MealPlanWeekOutputData;
 import use_case.move_planned_meal.MovePlannedMealOutputData;
 import use_case.remove_planned_meal.RemovePlannedMealOutputData;
 
+import java.net.URI;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.List;
@@ -86,6 +88,50 @@ class MealPlanPresentersTest {
         assertFalse(pasta.getIngredientLines().get(1).contains(":"));
 
         assertFalse(slot(state, DayOfWeek.MONDAY, "LUNCH").isFilled());
+    }
+
+    @Test
+    void eachFilledCellGetsTheRecipeForThePanel() {
+        MealPlan plan = new MealPlan(MONDAY);
+        plan.assign(new MealSlot(DayOfWeek.FRIDAY, MealType.DINNER), new PlannedMeal(
+                "52771", "Spicy Arrabiata Penne", "Vegetarian", "Italian", "Boil the pasta.",
+                URI.create("https://example.com/pasta.jpg"),
+                List.of(new RecipeIngredient(IngredientName.fromRawName("Garlic"), "3 cloves"))));
+        MealPlanViewModel viewModel = new MealPlanViewModel();
+
+        new LoadMealPlanPresenter(viewModel)
+                .prepareSuccessView(new LoadMealPlanOutputData(week(plan)));
+
+        RecipeDetailState details =
+                slot(viewModel.getState(), DayOfWeek.FRIDAY, "DINNER").getRecipeDetails();
+        assertEquals("Spicy Arrabiata Penne", details.getName());
+        assertEquals("Vegetarian", details.getCategory());
+        assertEquals("Italian", details.getArea());
+        assertEquals("Boil the pasta.", details.getInstructions());
+        assertEquals("https://example.com/pasta.jpg", details.getThumbnailUrl());
+        assertEquals(1, details.getIngredients().size());
+        assertEquals("Garlic", details.getIngredients().get(0).getName());
+        assertEquals("3 cloves", details.getIngredients().get(0).getMeasure());
+    }
+
+    @Test
+    void emptyCellsAndOldMealsShowWhatTheyHave() {
+        MealPlanViewModel viewModel = new MealPlanViewModel();
+
+        new LoadMealPlanPresenter(viewModel)
+                .prepareSuccessView(new LoadMealPlanOutputData(week(planWithPasta())));
+
+        RecipeDetailState empty =
+                slot(viewModel.getState(), DayOfWeek.MONDAY, "LUNCH").getRecipeDetails();
+        assertEquals("", empty.getName());
+        assertTrue(empty.getIngredients().isEmpty());
+
+        RecipeDetailState pasta =
+                slot(viewModel.getState(), DayOfWeek.WEDNESDAY, "DINNER").getRecipeDetails();
+        assertEquals("Pasta", pasta.getName());
+        assertEquals(2, pasta.getIngredients().size());
+        assertEquals("", pasta.getCategory());
+        assertEquals("", pasta.getThumbnailUrl());
     }
 
     @Test
