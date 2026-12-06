@@ -6,7 +6,7 @@
 
 ### Team Name
 
-TODO
+Team MealMate
 
 ### Team Members
 
