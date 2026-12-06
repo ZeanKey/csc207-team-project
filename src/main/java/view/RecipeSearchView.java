@@ -41,7 +41,8 @@ public final class RecipeSearchView extends JPanel implements SearchRecipesViewM
     private static final String SEARCH_PENDING_TEXT = "Searching...";
     private static final String OPEN_PENDING_TEXT = "Opening recipe...";
     private static final String OPEN_INTERRUPTED_TEXT = "Loading interrupted. Please try again.";
-    private static final String OPEN_FAILED_TEXT = "The recipe could not be opened. Please try again.";
+    private static final String OPEN_FAILED_TEXT =
+            "The recipe could not be opened. Please try again.";
     private static final int THUMBNAIL_WIDTH = 96;
     private static final int THUMBNAIL_HEIGHT = 72;
     private static final int KEYWORD_FIELD_COLUMNS = 20;
@@ -51,7 +52,8 @@ public final class RecipeSearchView extends JPanel implements SearchRecipesViewM
 
     private final SearchRecipesViewModel viewModel;
     private final JTextField keyword = new JTextField(KEYWORD_FIELD_COLUMNS);
-    private final JComboBox<RecipeSearchType> searchType = new JComboBox<>(RecipeSearchType.values());
+    private final JComboBox<RecipeSearchType> searchType =
+            new JComboBox<>(RecipeSearchType.values());
     private final JButton search = new JButton(SEARCH_BUTTON_TEXT);
     private final JLabel message = new JLabel(" ");
     private final JPanel results = new JPanel();
@@ -74,7 +76,8 @@ public final class RecipeSearchView extends JPanel implements SearchRecipesViewM
         this.viewModel = Objects.requireNonNull(viewModel);
         this.viewModel.addListener(this);
 
-        setBorder(BorderFactory.createEmptyBorder(PAGE_PADDING, PAGE_PADDING, PAGE_PADDING, PAGE_PADDING));
+        setBorder(BorderFactory.createEmptyBorder(
+                PAGE_PADDING, PAGE_PADDING, PAGE_PADDING, PAGE_PADDING));
 
         final JPanel controls = new JPanel();
         controls.add(new JLabel(SEARCH_FIELD_LABEL_TEXT));

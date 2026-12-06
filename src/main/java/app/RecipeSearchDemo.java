@@ -45,13 +45,15 @@ public final class RecipeSearchDemo {
             final CardLayout cardLayout = new CardLayout();
             final JPanel cardPanel = new JPanel(cardLayout);
             final ViewManagerModel viewManagerModel = new ViewManagerModel();
-            final ViewManager viewManager = new ViewManager(cardPanel, cardLayout, viewManagerModel);
+            final ViewManager viewManager =
+                    new ViewManager(cardPanel, cardLayout, viewManagerModel);
 
             final SearchRecipesViewModel searchViewModel = new SearchRecipesViewModel();
             final RecipeDetailViewModel detailViewModel = new RecipeDetailViewModel();
             final RecipeSearchView searchView = new RecipeSearchView(searchViewModel);
             searchView.setSearchRecipesController(new SearchRecipesController(
-                    new SearchRecipesInteractor(recipes, new SearchRecipesPresenter(searchViewModel))));
+                    new SearchRecipesInteractor(recipes,
+                            new SearchRecipesPresenter(searchViewModel))));
             searchView.setViewRecipeController(new ViewRecipeController(
                     new ViewRecipeInteractor(recipes, snapshots, new ViewRecipePresenter(
                             detailViewModel, viewManagerModel, SearchRecipesViewModel.VIEW_NAME,
