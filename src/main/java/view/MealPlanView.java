@@ -5,14 +5,13 @@ import interface_adapter.meal_plan.MealPlanSlotViewData;
 import interface_adapter.meal_plan.MealPlanState;
 import interface_adapter.meal_plan.MealPlanViewModel;
 import interface_adapter.move_planned_meal.MovePlannedMealController;
+import interface_adapter.recipe_detail.RecipeDetailState;
 import interface_adapter.remove_planned_meal.RemovePlannedMealController;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JTextArea;
 import javax.swing.SwingConstants;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -30,7 +29,8 @@ import java.util.Locale;
 
 /**
  * The meal plan page (use case 3): a 7 x 3 grid of the current week and a side
- * panel for the selected meal, with Remove and Move.
+ * panel for the selected meal, with Remove and Move. The side panel shows the
+ * planned recipe's picture, category and area, ingredients and instructions.
  */
 public class MealPlanView extends JPanel implements MealPlanViewModel.MealPlanViewModelListener {
 
@@ -51,7 +51,9 @@ public class MealPlanView extends JPanel implements MealPlanViewModel.MealPlanVi
     private static final int PAGE_PADDING = 12;
     private static final float TITLE_FONT_SIZE = 18f;
     private static final float SELECTED_TITLE_FONT_SIZE = 14f;
-    private static final int SIDE_PANEL_WIDTH = 240;
+    private static final int SIDE_PANEL_WIDTH = 300;
+    private static final int RECIPE_IMAGE_WIDTH = 260;
+    private static final int RECIPE_IMAGE_HEIGHT = 180;
 
     private final MealPlanViewModel viewModel;
     private final LoadMealPlanController loadController;
@@ -64,7 +66,9 @@ public class MealPlanView extends JPanel implements MealPlanViewModel.MealPlanVi
     private final List<JButton> cellButtons = new ArrayList<>();
     private final JLabel selectedTitle = new JLabel("Select a meal");
     private final JLabel selectedStatus = new JLabel(" ");
-    private final JTextArea ingredientsArea = new JTextArea();
+    private final RecipeDetailPanel recipePanel =
+            new RecipeDetailPanel(RECIPE_IMAGE_WIDTH, RECIPE_IMAGE_HEIGHT);
+    private final RecipeDetailState noRecipe = new RecipeDetailState();
     private final JButton removeButton = new JButton("Remove");
     private final JButton moveButton = new JButton("Move");
     private final JButton cancelMoveButton = new JButton("Cancel move");
@@ -75,6 +79,7 @@ public class MealPlanView extends JPanel implements MealPlanViewModel.MealPlanVi
     private String selectedMealType;
     private MealPlanSlotViewData moveSource;
     private MealPlanSlotViewData pendingMoveTarget;
+    private RecipeDetailState shownRecipe;
 
     /**
      * Creates the meal plan page.
@@ -153,9 +158,6 @@ public class MealPlanView extends JPanel implements MealPlanViewModel.MealPlanVi
         selectedTitle.setFont(
                 selectedTitle.getFont().deriveFont(Font.BOLD, SELECTED_TITLE_FONT_SIZE));
         selectedStatus.setForeground(Color.DARK_GRAY);
-        ingredientsArea.setEditable(false);
-        ingredientsArea.setLineWrap(true);
-        ingredientsArea.setWrapStyleWord(true);
 
         JPanel header = new JPanel(new GridLayout(2, 1));
         header.add(selectedTitle);
@@ -170,7 +172,7 @@ public class MealPlanView extends JPanel implements MealPlanViewModel.MealPlanVi
         side.setPreferredSize(new Dimension(SIDE_PANEL_WIDTH, 0));
         side.setBorder(BorderFactory.createTitledBorder("Selected meal"));
         side.add(header, BorderLayout.NORTH);
-        side.add(new JScrollPane(ingredientsArea), BorderLayout.CENTER);
+        side.add(recipePanel, BorderLayout.CENTER);
         side.add(buttons, BorderLayout.SOUTH);
         return side;
     }
@@ -210,8 +212,7 @@ public class MealPlanView extends JPanel implements MealPlanViewModel.MealPlanVi
     private JButton createCell(MealPlanSlotViewData slot) {
         JButton cell = new JButton(cellText(slot));
         cell.setFocusPainted(false);
-        cell.setToolTipText(capitalize(slot.getMealType()) + ", "
-                + slot.getDay().getDisplayName(TextStyle.FULL, Locale.ENGLISH));
+        cell.setToolTipText(describeSlot(slot));
         if (moveSource != null && !slot.isFilled()) {
             cell.setBackground(MOVE_TARGET);
         }
@@ -272,20 +273,38 @@ public class MealPlanView extends JPanel implements MealPlanViewModel.MealPlanVi
         }
         else if (!filled) {
             selectedTitle.setText("Empty slot");
-            selectedStatus.setText(capitalize(selected.getMealType()) + ", "
-                    + selected.getDay().getDisplayName(TextStyle.FULL, Locale.ENGLISH));
+            selectedStatus.setText(describeSlot(selected));
         }
         else {
-            selectedTitle.setText(selected.getRecipeName());
+            // The recipe panel below shows the recipe name, so the header names the slot.
+            selectedTitle.setText(describeSlot(selected));
             selectedStatus.setText(selected.isCooked() ? "Cooked" : "Not cooked yet");
         }
-        ingredientsArea.setText(filled ? String.join("\n", selected.getIngredientLines()) : "");
+        showRecipe(filled ? selected.getRecipeDetails() : noRecipe);
         boolean moving = moveSource != null;
         removeButton.setEnabled(filled);
         moveButton.setEnabled(filled);
         removeButton.setVisible(!moving);
         moveButton.setVisible(!moving);
         cancelMoveButton.setVisible(moving);
+    }
+
+    /**
+     * Shows a recipe in the side panel. The panel reloads the picture every time
+     * it is filled, so it is only refilled when a different recipe is shown.
+     *
+     * @param details the recipe to show; an empty name clears the panel
+     */
+    private void showRecipe(RecipeDetailState details) {
+        if (details != shownRecipe) {
+            shownRecipe = details;
+            recipePanel.display(details);
+        }
+    }
+
+    private static String describeSlot(MealPlanSlotViewData slot) {
+        return capitalize(slot.getMealType()) + ", "
+                + slot.getDay().getDisplayName(TextStyle.FULL, Locale.ENGLISH);
     }
 
     private static MealPlanSlotViewData findSlot(List<MealPlanSlotViewData> slots,
@@ -354,8 +373,12 @@ public class MealPlanView extends JPanel implements MealPlanViewModel.MealPlanVi
         return selectedTitle;
     }
 
-    JTextArea getIngredientsArea() {
-        return ingredientsArea;
+    JLabel getSelectedStatus() {
+        return selectedStatus;
+    }
+
+    RecipeDetailPanel getRecipePanel() {
+        return recipePanel;
     }
 
     JLabel getMessageLabel() {
