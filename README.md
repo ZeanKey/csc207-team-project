@@ -486,24 +486,6 @@ Sources are in [`plantuml/`](plantuml). The images are rendered from the `.puml`
 
 The first run downloads the ingredient list from TheMealDB into `cache/ingredients.json`, so the Fridge page needs an internet connection once. Searching and opening recipes always need a connection. Your fridge, meal plans, shopping list and cooking history are saved as JSON under `data/` in the working directory; delete that folder to start fresh.
 
-### Cook and History (5a and 5b)
-
-#### Demo in the shared app
-
-1. Run `app.Main` with two uncooked meals in this week's plan. For the meal you will complete, use one ingredient in the fridge and one missing ingredient that the other meal does not need.
-2. In **Shopping List**, click **Generate** and check that the missing ingredient appears.
-3. In **Cook**, select the meal and click **I cooked this**. Choose **Used up** for the ingredient in the fridge and click **Cancel**. The meal should still be pending and the fridge should be unchanged. Reopen the checklist and confirm the same choice. The completed meal leaves the pending list.
-4. Check **Meal Plan** for the cooked marker and **Fridge** for the inventory change. Generate the shopping list again and check that the ingredient needed only by the completed meal is gone.
-5. Open **History** from **Cook** to see the saved meal. Restart `app.Main` with the same data directory and check the cooked marker, fridge, and history again.
-
-#### Standalone demo with sample meals
-
-1. Run `app.CookingDemo` in IntelliJ. To start fresh, pass an unused file path as the first program argument.
-2. Select **Tomato pasta** and click **I cooked this**. Choose **Used up** for Garlic, leave Pasta at **Running low**, and note that Tomato is marked **Not in fridge**.
-3. Click **Confirm**. Tomato pasta leaves the list and **Carrot soup** stays. Open **History** to see Tomato pasta, then close and run the demo with the same file to show that the entry survives.
-
-The standalone demo saves its sample plan, fridge, and history in `target/demo-data/cooking-demo.json` by default. Use a file outside `target/` if you want to keep the save after `mvn clean`.
-
 ---
 
 ## Testing and Code Quality
