@@ -8,6 +8,7 @@ import entity.PlannedMeal;
 import entity.RecipeIngredient;
 import org.junit.jupiter.api.Test;
 
+import java.net.URI;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.List;
@@ -57,6 +58,47 @@ class MealPlanWeekOutputDataTest {
         assertEquals("4 large", wednesdayLunch.getIngredients().get(0).getMeasure());
         assertFalse(wednesdayLunch.getIngredients().get(0).getName().isEmpty());
         assertEquals("", wednesdayLunch.getIngredients().get(1).getMeasure());
+    }
+
+    @Test
+    void copiesTheRecipeSnapshotDetails() {
+        MealPlan plan = new MealPlan(MONDAY);
+        plan.assign(new MealSlot(DayOfWeek.FRIDAY, MealType.DINNER), new PlannedMeal(
+                "52771", "Spicy Arrabiata Penne", "Vegetarian", "Italian", "Boil the pasta.",
+                URI.create("https://example.com/pasta.jpg"), List.of()));
+
+        PlannedRecipeDetailsOutputData details =
+                MealPlanWeekOutputData.from(plan).getSlots().get(14).getDetails();
+
+        assertEquals("Vegetarian", details.getCategory());
+        assertEquals("Italian", details.getArea());
+        assertEquals("Boil the pasta.", details.getInstructions());
+        assertEquals("https://example.com/pasta.jpg", details.getThumbnailUrl());
+    }
+
+    @Test
+    void slotWithoutDetailsHasNone() {
+        MealSlotOutputData slot = new MealSlotOutputData(
+                DayOfWeek.MONDAY, "LUNCH", "Soup", false, List.of(), null);
+
+        assertSame(PlannedRecipeDetailsOutputData.NONE, slot.getDetails());
+    }
+
+    @Test
+    void missingDetailsBecomeEmptyStrings() {
+        MealPlan plan = new MealPlan(MONDAY);
+        plan.assign(new MealSlot(DayOfWeek.MONDAY, MealType.BREAKFAST),
+                new PlannedMeal("2", "Pancakes", List.of()));
+
+        MealPlanWeekOutputData week = MealPlanWeekOutputData.from(plan);
+
+        for (MealSlotOutputData slot : week.getSlots()) {
+            PlannedRecipeDetailsOutputData details = slot.getDetails();
+            assertEquals("", details.getCategory());
+            assertEquals("", details.getArea());
+            assertEquals("", details.getInstructions());
+            assertEquals("", details.getThumbnailUrl());
+        }
     }
 
     @Test
