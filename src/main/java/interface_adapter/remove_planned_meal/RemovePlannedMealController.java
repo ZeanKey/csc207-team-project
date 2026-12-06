@@ -31,6 +31,7 @@ public class RemovePlannedMealController {
      * @param mealType the meal of the cell, e.g. "LUNCH"
      */
     public void execute(LocalDate weekStart, DayOfWeek day, String mealType) {
-        interactor.execute(new RemovePlannedMealInputData(weekStart, day, MealType.valueOf(mealType)));
+        interactor.execute(
+                new RemovePlannedMealInputData(weekStart, day, MealType.valueOf(mealType)));
     }
 }

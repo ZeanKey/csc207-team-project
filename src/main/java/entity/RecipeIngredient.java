@@ -6,29 +6,35 @@ public class RecipeIngredient {
     private final IngredientName name;
     private final String measure;
 
-    /*
-    TODO
+    /**
+     * Creates one ingredient line of a recipe.
+     *
+     * @param name the ingredient name
+     * @param measure how much of the ingredient the recipe uses, for example "1 cup"
      */
     public RecipeIngredient(IngredientName name, String measure) {
         this.name = name;
         this.measure = measure;
     }
 
-    /*
-    TODO
+    /**
+     * Returns how much of the ingredient the recipe uses.
+     *
+     * @return the measure, for example "1 cup"
      */
     public String getMeasureDescription() {
         return this.measure;
     }
 
-    /*
-    TODO
+    /**
+     * Returns the ingredient name as it should be shown to the user.
+     *
+     * @return the display name of the ingredient
      */
     public String getDisplayName() {
         return this.name.getDisplayName();
     }
 
-    
     /**
      * Returns the ingredient name as a value object, so ingredients can be
      * compared with IngredientName.equals instead of raw strings.

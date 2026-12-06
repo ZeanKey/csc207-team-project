@@ -32,10 +32,20 @@ public final class MealSlot implements Comparable<MealSlot> {
         this.mealType = mealType;
     }
 
+    /**
+     * Returns the day of this slot.
+     *
+     * @return the day of the week
+     */
     public DayOfWeek getDay() {
         return day;
     }
 
+    /**
+     * Returns the meal of this slot.
+     *
+     * @return the meal type, for example lunch
+     */
     public MealType getMealType() {
         return mealType;
     }

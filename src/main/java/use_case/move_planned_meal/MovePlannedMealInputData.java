@@ -19,7 +19,8 @@ public class MovePlannedMealInputData {
     /**
      * Creates input data.
      *
-     * @param weekStart any day of the week shown; the interactor moves it back to that week's Monday
+     * @param weekStart any day of the week shown; the interactor moves it back to that
+     *                  week's Monday
      * @param fromDay the day of the slot the meal is in now
      * @param fromMealType the meal of the slot the meal is in now
      * @param toDay the day of the slot to move it to

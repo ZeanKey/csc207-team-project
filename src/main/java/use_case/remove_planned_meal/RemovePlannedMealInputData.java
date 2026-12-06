@@ -17,7 +17,8 @@ public class RemovePlannedMealInputData {
     /**
      * Creates input data.
      *
-     * @param weekStart any day of the week shown; the interactor moves it back to that week's Monday
+     * @param weekStart any day of the week shown; the interactor moves it back to that
+     *                  week's Monday
      * @param day the day of the slot to clear
      * @param mealType the meal of the slot to clear
      */

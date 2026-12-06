@@ -31,7 +31,13 @@ import java.util.List;
  * Runs the meal plan page on its own with sample data, until the main app
  * (ViewManager, nav bar, AppBuilder) is ready.
  */
-public class MealPlanDemo {
+public final class MealPlanDemo {
+
+    private static final int WINDOW_WIDTH = 1000;
+    private static final int WINDOW_HEIGHT = 460;
+
+    private MealPlanDemo() {
+    }
 
     /**
      * Opens the demo window.
@@ -43,7 +49,8 @@ public class MealPlanDemo {
     }
 
     private static void createAndShow() {
-        LocalDate weekStart = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate weekStart =
+                LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
 
         InMemoryMealPlanDataAccessObject mealPlanDao = new InMemoryMealPlanDataAccessObject();
         mealPlanDao.saveMealPlan(sampleMealPlan(weekStart));
@@ -53,7 +60,7 @@ public class MealPlanDemo {
         JFrame frame = new JFrame("MealMate - Meal Plan Demo");
         frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
         frame.setContentPane(view);
-        frame.setSize(1000, 460);
+        frame.setSize(WINDOW_WIDTH, WINDOW_HEIGHT);
         frame.setLocationRelativeTo(null);
         frame.setVisible(true);
         view.onShown();
@@ -70,9 +77,11 @@ public class MealPlanDemo {
         LoadMealPlanController loadController = new LoadMealPlanController(
                 new LoadMealPlanInteractor(mealPlanDao, new LoadMealPlanPresenter(viewModel)));
         RemovePlannedMealController removeController = new RemovePlannedMealController(
-                new RemovePlannedMealInteractor(mealPlanDao, new RemovePlannedMealPresenter(viewModel)));
+                new RemovePlannedMealInteractor(mealPlanDao,
+                        new RemovePlannedMealPresenter(viewModel)));
         MovePlannedMealController moveController = new MovePlannedMealController(
-                new MovePlannedMealInteractor(mealPlanDao, new MovePlannedMealPresenter(viewModel)));
+                new MovePlannedMealInteractor(mealPlanDao,
+                        new MovePlannedMealPresenter(viewModel)));
         return new MealPlanView(viewModel, loadController, removeController, moveController);
     }
 

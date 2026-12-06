@@ -38,7 +38,20 @@ public class MealPlanView extends JPanel implements MealPlanViewModel.MealPlanVi
     private static final Color SELECTED_BORDER = new Color(0x2F6FDE);
     private static final Color MOVE_TARGET = new Color(0xE3F4E1);
     private static final Color COOKED = new Color(0xEDEDED);
-    private static final DateTimeFormatter WEEK_FORMAT = DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.ENGLISH);
+    private static final DateTimeFormatter WEEK_FORMAT =
+            DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.ENGLISH);
+
+    /** Columns of the grid: the meal name column plus one column per day. */
+    private static final int GRID_COLUMNS = 8;
+    /** Gap in pixels between cells and between small parts of the page. */
+    private static final int GAP = 4;
+    /** Gap in pixels between the main areas of the page. */
+    private static final int PAGE_GAP = 8;
+    /** Empty space in pixels around the whole page. */
+    private static final int PAGE_PADDING = 12;
+    private static final float TITLE_FONT_SIZE = 18f;
+    private static final float SELECTED_TITLE_FONT_SIZE = 14f;
+    private static final int SIDE_PANEL_WIDTH = 240;
 
     private final MealPlanViewModel viewModel;
     private final LoadMealPlanController loadController;
@@ -46,7 +59,8 @@ public class MealPlanView extends JPanel implements MealPlanViewModel.MealPlanVi
     private final MovePlannedMealController moveController;
 
     private final JLabel weekLabel = new JLabel(" ");
-    private final JPanel grid = new JPanel(new GridLayout(3, 8, 4, 4));
+    private final JPanel grid =
+            new JPanel(new GridLayout(MEAL_TYPES.length, GRID_COLUMNS, GAP, GAP));
     private final List<JButton> cellButtons = new ArrayList<>();
     private final JLabel selectedTitle = new JLabel("Select a meal");
     private final JLabel selectedStatus = new JLabel(" ");
@@ -79,22 +93,23 @@ public class MealPlanView extends JPanel implements MealPlanViewModel.MealPlanVi
         this.removeController = removeController;
         this.moveController = moveController;
 
-        setLayout(new BorderLayout(8, 8));
-        setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        setLayout(new BorderLayout(PAGE_GAP, PAGE_GAP));
+        setBorder(BorderFactory.createEmptyBorder(
+                PAGE_PADDING, PAGE_PADDING, PAGE_PADDING, PAGE_PADDING));
 
         JLabel title = new JLabel("Meal Plan");
-        title.setFont(title.getFont().deriveFont(Font.BOLD, 18f));
+        title.setFont(title.getFont().deriveFont(Font.BOLD, TITLE_FONT_SIZE));
         JPanel top = new JPanel(new BorderLayout());
         top.add(title, BorderLayout.WEST);
         top.add(weekLabel, BorderLayout.EAST);
         add(top, BorderLayout.NORTH);
 
-        JPanel dayHeaders = new JPanel(new GridLayout(1, 8, 4, 4));
+        JPanel dayHeaders = new JPanel(new GridLayout(1, GRID_COLUMNS, GAP, GAP));
         dayHeaders.add(new JLabel(""));
         for (DayOfWeek day : DayOfWeek.values()) {
             dayHeaders.add(centeredBold(day.getDisplayName(TextStyle.SHORT, Locale.ENGLISH)));
         }
-        JPanel week = new JPanel(new BorderLayout(4, 4));
+        JPanel week = new JPanel(new BorderLayout(GAP, GAP));
         week.add(dayHeaders, BorderLayout.NORTH);
         week.add(grid, BorderLayout.CENTER);
         add(week, BorderLayout.CENTER);
@@ -135,7 +150,8 @@ public class MealPlanView extends JPanel implements MealPlanViewModel.MealPlanVi
     }
 
     private JPanel buildSidePanel() {
-        selectedTitle.setFont(selectedTitle.getFont().deriveFont(Font.BOLD, 14f));
+        selectedTitle.setFont(
+                selectedTitle.getFont().deriveFont(Font.BOLD, SELECTED_TITLE_FONT_SIZE));
         selectedStatus.setForeground(Color.DARK_GRAY);
         ingredientsArea.setEditable(false);
         ingredientsArea.setLineWrap(true);
@@ -145,13 +161,13 @@ public class MealPlanView extends JPanel implements MealPlanViewModel.MealPlanVi
         header.add(selectedTitle);
         header.add(selectedStatus);
 
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, GAP, 0));
         buttons.add(removeButton);
         buttons.add(moveButton);
         buttons.add(cancelMoveButton);
 
-        JPanel side = new JPanel(new BorderLayout(4, 4));
-        side.setPreferredSize(new Dimension(240, 0));
+        JPanel side = new JPanel(new BorderLayout(GAP, GAP));
+        side.setPreferredSize(new Dimension(SIDE_PANEL_WIDTH, 0));
         side.setBorder(BorderFactory.createTitledBorder("Selected meal"));
         side.add(header, BorderLayout.NORTH);
         side.add(new JScrollPane(ingredientsArea), BorderLayout.CENTER);
@@ -165,7 +181,8 @@ public class MealPlanView extends JPanel implements MealPlanViewModel.MealPlanVi
         rebuildGrid(state.getSlots());
         refreshSidePanel(findSlot(state.getSlots(), selectedDay, selectedMealType));
         if (moveSource != null) {
-            messageLabel.setText("Click an empty slot to move " + moveSource.getRecipeName() + " there.");
+            messageLabel.setText("Click an empty slot to move "
+                    + moveSource.getRecipeName() + " there.");
         }
         else {
             messageLabel.setText(blankToSpace(state.getMessage()));
