@@ -207,26 +207,30 @@ Each lead splits their use case into small Interactors, one per user action. Eac
 ### IngredientName (value object)
 Every ingredient in the app is compared through this class, never through a raw `String`.
 
-+ Normalization rules:
-- TODO
++ Normalization rules (how the key is built):
+1. Underscores become spaces (the filter endpoint uses `chicken_breast`), runs of whitespace collapse to one space, the ends are trimmed, and the result is lower-cased.
+2. A known alias is replaced by its canonical spelling, e.g. `tomatoes` → `tomato`, `scallions` → `spring onions`, `minced beef` → `ground beef`. Only spellings of the same ingredient are aliases; related ingredients such as "Chopped Tomatoes" and "Tomato" stay different.
 + Fields:
-- `displayName: String` as shown to the user 
-- `key: String` key used to access API and normalization
+- `displayName: String` the trimmed name as the user or the API wrote it; never changed by normalization
+- `key: String` the normalized name, used for comparison
 + Methods:
-- `equals(Object): boolean` Desc TODO 
-- `hashCode(): int` Desc TODO
-- `getDisplayName(): String` Desc TODO
-- `toString(): String` Desc TODO
+- `equals(Object): boolean` two names are equal when their keys are equal, so "Chicken Breasts" equals "chicken_breast"
+- `hashCode(): int` hash of the key, consistent with `equals`, so names work as map keys (e.g. in `Pantry`)
+- `getDisplayName(): String` returns the display name
+- `getKey(): String` returns the normalized key
+- `toString(): String` returns the display name
 + Static Methods:
-- `fromRawName(String): IngredientName` Desc TODO
+- `fromRawName(String): IngredientName` creates a name from user or API text; throws `IllegalArgumentException` if the text is `null` or blank
 
 ### RecipeIngredient
 + Fields: 
 - `name: IngredientName`
-- `measure: String`
+- `measure: String` free text from the recipe, e.g. "1/4 cup" or "sprinkling"
 + Methods:
-- `getMeasureDescription(): String` TODO
-- `getDisplayName(): String` TODO
+- `getName(): IngredientName` returns the name, for comparing with fridge items
+- `getDisplayName(): String` returns the name as shown to the user
+- `getMeasureDescription(): String` returns the measure text unchanged
+- `equals(Object)` / `hashCode()` compare both the name and the measure
 
 ### Recipe
 A read-only snapshot of a recipe. The data source supplies an ID intended to remain stable across snapshots of the same recipe.
@@ -266,9 +270,10 @@ A read-only snapshot of a recipe. The data source supplies an ID intended to rem
 - `MealType`: `BREAKFAST`, `LUNCH`, `DINNER`
 
 ### PlannedMeal
-- Fields: `recipeId`, `recipeName`, `ingredients: List<RecipeIngredient>` (a copy taken when the meal is added), `cooked: boolean`
-- The ingredient copy means use cases 3, 4 and 5 never need the API.
-- Methods: `markCooked()` (fails if already cooked). This only changes the `cooked` field; it doesn't create anything.
+- Fields: `recipeId`, `recipeName`, `category`, `area`, `instructions`, `thumbnail: URI` (the last four may be `null`), `ingredients: List<RecipeIngredient>`, `cooked: boolean`. Together these are a snapshot of the recipe taken when the meal is added.
+- The snapshot means use cases 3, 4 and 5 never need the API.
+- Static methods: `fromRecipe(recipe)` takes the snapshot from a `Recipe` (used by 1c); `restore(...)` rebuilds a saved meal, including its `cooked` flag, when a DAO reads it back.
+- Methods: `copy()` returns an independent copy; `markCooked()` (fails if already cooked). `markCooked()` only changes the `cooked` field; it doesn't create anything.
 
 ### MealPlan
 - Fields: `weekStart: LocalDate` (always a Monday), `meals: Map<MealSlot, PlannedMeal>`
@@ -281,7 +286,7 @@ A read-only snapshot of a recipe. The data source supplies an ID intended to rem
 - Fields: `weekStart: LocalDate`, `items: List<ShoppingItem>`
 - Methods: `toggleBought(name)`
 
-### CookingRecord
+### CookingRecord (record)
 - Fields: `recipeId`, `recipeName`, `cookedOn: LocalDate`, `weekStart: LocalDate`, `slot: MealSlot`
 - A new record is appended every time a meal is cooked. A slot can be completed only once, but the same recipe can be cooked many times in different slots and weeks, so counting records gives "most cooked" without contradiction.
 
@@ -307,15 +312,18 @@ A read-only snapshot of a recipe. The data source supplies an ID intended to rem
 **How it is used in the program:**
 - Only two places call the API: the recipe data access object (use case 1) and the ingredient catalog loader (use case 2). Everything else reads local files.
 - We use the free test key `1`. Filtering by several ingredients at once is a paid feature, so we don't use it.
-- Recipe caching is planned; the current recipe search requires an internet connection.
+- Recipes are not cached: searching and opening a recipe need an internet connection. A recipe added to the meal plan is saved as a snapshot (see `PlannedMeal`), so use cases 3, 4 and 5 work offline.
+- If the API can't be reached, Recipes shows an error and the rest of the app keeps working.
 
-| Endpoint | Purpose | Used by |
-|---|---|---|
-| `search.php?s=<name>` | Search by recipe name; returns full recipes | 1a |
-| `filter.php?i=<ingredient>` | Search by one ingredient; returns partial recipe data | 1a |
-| `lookup.php?i=<id>` | Full recipe by id | 1a (to complete ingredient results), 1b |
-| `list.php?i=list` | All known ingredient names | 2b (catalog) |
-| `random.php` | One random recipe | 1 (extension) |
+| Endpoint | Purpose | Used by | Status |
+|---|---|---|---|
+| `search.php?s=<name>` | Search by recipe name; returns full recipes | 1a | In use (`MealDbRecipeDataAccessObject`) |
+| `filter.php?i=<ingredient>` | Search by one ingredient; returns partial recipe data | 1a | In use (`MealDbRecipeDataAccessObject`) |
+| `lookup.php?i=<id>` | Full recipe by id | 1b | In use (`MealDbRecipeDataAccessObject`) |
+| `list.php?i=list` | All known ingredient names | 2b (catalog) | In use; cached in `cache/ingredients.json` (`MealDbIngredientCatalogDataAccessObject`) |
+| `random.php` | One random recipe | 1 (extension) | Not implemented |
+
+All four endpoints in use returned the expected data when checked by hand on 2026-12-05.
 
 **What the responses look like** (abridged from real responses):
 
@@ -355,7 +363,7 @@ The ingredient list (`list.php?i=list`), several hundred entries and about 600 K
 - Ingredients come as 20 numbered pairs (`strIngredient1`…`strIngredient20`, `strMeasure1`…`strMeasure20`). Unused pairs are `""` or `null`, so the parser has to skip both.
 - **Amounts can't be calculated with.** Measures are free text with different units for every ingredient ("1 pound", "1 tin", "6 leaves", "sprinkling"), and the fridge doesn't know how many grams of anything it holds. That is why the fridge uses a stock level (enough / running low) instead of quantities, and why the user tells the app what was used up after cooking.
 - **Names aren't spelled consistently.** The catalog says `"Chicken"`, recipes use lowercase like `"garlic"`, and the filter endpoint expects `chicken_breast`. `IngredientName` normalizes all of these.
-- When nothing matches, the API is documented to return `{"meals": null}`. The parser must treat `null` and an empty array the same way. (To verify in lab.)
+- When nothing matches, `search.php` and `filter.php` return `{"meals": null}` (confirmed on 2026-12-05). The parser treats `null` like an empty list, so the user sees "no recipes found" rather than an error.
 
 ---
 
@@ -390,7 +398,6 @@ Following ca-login, each use case declares the small data access interface it ne
 
 | Stored data | File | Read by | Written by |
 |---|---|---|---|
-| Recipe cache | `cache/recipes.json` | 1 | 1 |
 | Ingredient catalog | `cache/ingredients.json` | 2b | 2 (first run) |
 | Fridge | `data/pantry.json` | 2, 4, 5a | 2, 5a |
 | Meal plans (by week) | `data/mealplans.json` | 1c, 3, 4, 5a, 5c | 1c, 3, 5a |
@@ -444,7 +451,7 @@ Use Cases 1, 2, 4 and 5: TODO
 2. Clone this repository and open it in IntelliJ.
 3. Run `app.Main`.
 
-The first run downloads the ingredient list from TheMealDB, so an internet connection is needed once. (To be finalized.)
+The first run downloads the ingredient list from TheMealDB into `cache/ingredients.json`, so the Fridge page needs an internet connection once. Searching and opening recipes always need a connection. Your fridge, meal plans, shopping list and cooking history are saved as JSON under `data/` in the working directory; delete that folder to start fresh.
 
 ### Cook and History (5a and 5b)
 
@@ -469,8 +476,33 @@ The standalone demo saves its sample plan, fridge, and history in `target/demo-d
 
 ---
 
+## Testing and Code Quality
+
+```bash
+mvn test                       # unit tests; also writes the JaCoCo report to target/site/jacoco/
+mvn checkstyle:checkstyle      # style report in target/checkstyle-result.xml
+```
+
+Every pull request runs both on GitHub Actions ([`ci.yml`](.github/workflows/ci.yml)). The run summary shows coverage by layer and Checkstyle findings by check, and the full reports are uploaded as artifacts.
+
+Results on `main` at `7a04a9d` (2026-12-05):
+
+| Layer | Line coverage | Branch coverage |
+|---|---|---|
+| `use_case` | 822 / 822 (100%) | 171 / 184 |
+| `entity` | 294 / 294 (100%) | 140 / 140 |
+| `interface_adapter` | 584 / 613 (95.3%) | 63 / 74 |
+| `data_access` | 567 / 654 (86.7%) | 171 / 224 |
+| `view` | 831 / 953 (87.2%) | 197 / 273 |
+
+- 269 tests, all passing.
+- The Entity and Use Case layers have 100% line coverage, as required for Milestone 4.
+- Checkstyle uses [`config/checkstyle.xml`](config/checkstyle.xml), based on the Sun checks, with adjustments for the course's package names and our brace style. It reports 243 findings, which we are fixing package by package. The build does not fail on findings yet.
+
+---
+
 ## Notes
 
 **Known limitations (by design):**
 - The app doesn't track amounts, only whether an ingredient is there and whether it's running low (see API Usage for why).
-- If a recipe spells an ingredient in a way the catalog doesn't (e.g. "chopped tomatoes" vs "Tomatoes"), the shopping list treats it as missing. A synonym table in `IngredientName` can fix this later.
+- If a recipe spells an ingredient in a way the catalog doesn't (e.g. "chopped tomatoes" vs "Tomatoes"), the shopping list treats it as missing. `IngredientName` merges different spellings of the same ingredient (see its alias table), but on purpose not related ingredients like these.
