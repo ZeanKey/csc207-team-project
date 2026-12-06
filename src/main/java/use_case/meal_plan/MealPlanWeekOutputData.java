@@ -55,8 +55,11 @@ public class MealPlanWeekOutputData {
             ingredients.add(new PlannedIngredientOutputData(
                     ingredient.getDisplayName(), ingredient.getMeasureDescription()));
         }
-        return new MealSlotOutputData(
-                slot.getDay(), mealType, meal.getRecipeName(), meal.isCooked(), ingredients);
+        String thumbnailUrl = meal.getThumbnail() == null ? null : meal.getThumbnail().toString();
+        PlannedRecipeDetailsOutputData details = new PlannedRecipeDetailsOutputData(
+                meal.getCategory(), meal.getArea(), meal.getInstructions(), thumbnailUrl);
+        return new MealSlotOutputData(slot.getDay(), mealType, meal.getRecipeName(),
+                meal.isCooked(), ingredients, details);
     }
 
     /**
