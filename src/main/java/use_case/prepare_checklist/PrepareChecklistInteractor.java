@@ -18,6 +18,12 @@ public final class PrepareChecklistInteractor implements PrepareChecklistInputBo
     private final DataAccess dataAccess;
     private final OutputBoundary presenter;
 
+    /**
+     * Creates the ingredient checklist interactor.
+     *
+     * @param dataAccess loads the plan and fridge
+     * @param presenter displays the checklist or an error
+     */
     public PrepareChecklistInteractor(DataAccess dataAccess, OutputBoundary presenter) {
         this.dataAccess = dataAccess;
         this.presenter = presenter;

@@ -18,13 +18,20 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Reads and appends the shared cooking history. */
-public final class FileCookingLogDataAccessObject implements SharedCookingDataAccessObject.HistoryStore {
+public final class FileCookingLogDataAccessObject
+        implements SharedCookingDataAccessObject.HistoryStore {
     private final Path file;
 
+    /** Uses the main application's cooking history file. */
     public FileCookingLogDataAccessObject() {
         this(Path.of("data", "cooking_log.json"));
     }
 
+    /**
+     * Uses the specified file for cooking history.
+     *
+     * @param file the history JSON file
+     */
     public FileCookingLogDataAccessObject(Path file) {
         this.file = file.toAbsolutePath();
     }
@@ -37,7 +44,8 @@ public final class FileCookingLogDataAccessObject implements SharedCookingDataAc
         try {
             return readRecords(new JSONArray(Files.readString(file)));
         }
-        catch (IOException | JSONException | DateTimeParseException | IllegalArgumentException exception) {
+        catch (IOException | JSONException | DateTimeParseException
+                | IllegalArgumentException exception) {
             throw new IllegalStateException("Could not read cooking history.", exception);
         }
     }
@@ -77,7 +85,8 @@ public final class FileCookingLogDataAccessObject implements SharedCookingDataAc
         final List<CookingRecord> result = new ArrayList<>();
         for (int index = 0; index < records.length(); index++) {
             final JSONObject record = records.getJSONObject(index);
-            result.add(new CookingRecord(record.getString("recipeId"), record.getString("recipeName"),
+            result.add(new CookingRecord(
+                    record.getString("recipeId"), record.getString("recipeName"),
                     LocalDate.parse(record.getString("cookedOn")),
                     LocalDate.parse(record.getString("week")), readSlot(record)));
         }

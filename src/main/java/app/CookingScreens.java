@@ -29,9 +29,17 @@ public final class CookingScreens extends JPanel {
     private final CardLayout cards = new CardLayout();
     private final CookView cookView;
 
-    /** Pass the application's existing plan and pantry stores when wiring Cooking. */
+    /**
+     * Builds Cooking with the application's shared stores.
+     *
+     * @param mealPlans the store for weekly meal plans
+     * @param pantry the store for fridge inventory
+     * @param history the store for completed meals
+     * @param clock supplies the current date
+     */
     public CookingScreens(MovePlannedMealDataAccessInterface mealPlans,
-                          UpdateStockLevelDataAccessInterface pantry, HistoryStore history, Clock clock) {
+                          UpdateStockLevelDataAccessInterface pantry,
+                          HistoryStore history, Clock clock) {
         this(new SharedCookingDataAccessObject(mealPlans, pantry, history), clock);
     }
 
@@ -52,7 +60,8 @@ public final class CookingScreens extends JPanel {
                 new LoadCookingHistoryInteractor(history, presenter));
 
         setLayout(cards);
-        final CookingHistoryView historyView = new CookingHistoryView(model, controller, this::onShown);
+        final CookingHistoryView historyView =
+                new CookingHistoryView(model, controller, this::onShown);
         cookView = new CookView(model, controller, () -> {
             cards.show(this, HISTORY);
             historyView.onShown();

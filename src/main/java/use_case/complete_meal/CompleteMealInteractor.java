@@ -31,7 +31,13 @@ public final class CompleteMealInteractor implements CompleteMealInputBoundary {
     private final CompleteMealOutputBoundary presenter;
     private final Clock clock;
 
-    /** Creates the interactor with its data access, output boundary, and clock. */
+    /**
+     * Creates the Cooking confirmation interactor.
+     *
+     * @param dataAccess reads the saved state and persists the completion
+     * @param presenter displays the outcome
+     * @param clock supplies the current date
+     */
     public CompleteMealInteractor(CompleteMealDataAccessInterface dataAccess,
                                   CompleteMealOutputBoundary presenter, Clock clock) {
         this.dataAccess = dataAccess;
@@ -84,11 +90,13 @@ public final class CompleteMealInteractor implements CompleteMealInputBoundary {
             saved = dataAccess.saveCompletion(snapshot, updatedPlan, updatedPantry, record);
         }
         catch (CompleteMealDataAccessInterface.SlotAlreadyRecordedException exception) {
-            fail("Cooking was already recorded for this slot. Move this meal to another slot.", false);
+            fail("Cooking was already recorded for this slot. Move this meal to another slot.",
+                    false);
             return;
         }
         catch (CompleteMealDataAccessInterface.RecoveryFailedException exception) {
-            fail("Could not restore all changes. Check Meal Plan and Fridge before trying again.", true);
+            fail("Could not restore all changes. Check Meal Plan and Fridge before trying again.",
+                    true);
             return;
         }
         catch (IllegalStateException exception) {

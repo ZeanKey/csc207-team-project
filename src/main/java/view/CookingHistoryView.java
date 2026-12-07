@@ -17,20 +17,31 @@ import java.time.format.FormatStyle;
 
 /** Lists the names and dates of completed meals. */
 public final class CookingHistoryView extends JPanel {
+    private static final int LAYOUT_GAP = 12;
+    private static final int PAGE_PADDING = 16;
     private final CookingViewModel viewModel;
     private final CookingController controller;
     private final DefaultListModel<String> rows = new DefaultListModel<>();
     private final JLabel status = new JLabel(" ");
 
-    public CookingHistoryView(CookingViewModel viewModel, CookingController controller, Runnable back) {
-        super(new BorderLayout(0, 12));
+    /**
+     * Builds the completed meals list and the button back to Cook.
+     *
+     * @param viewModel supplies history entries and messages
+     * @param controller loads saved cooking history
+     * @param back returns to the pending meals
+     */
+    public CookingHistoryView(CookingViewModel viewModel, CookingController controller,
+                              Runnable back) {
+        super(new BorderLayout(0, LAYOUT_GAP));
         this.viewModel = viewModel;
         this.controller = controller;
-        setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
+        setBorder(BorderFactory.createEmptyBorder(
+                PAGE_PADDING, PAGE_PADDING, PAGE_PADDING, PAGE_PADDING));
 
         final JButton backButton = new JButton("Back to Cook");
         backButton.addActionListener(event -> back.run());
-        final JPanel header = new JPanel(new BorderLayout(12, 0));
+        final JPanel header = new JPanel(new BorderLayout(LAYOUT_GAP, 0));
         header.add(backButton, BorderLayout.WEST);
         final JLabel title = new JLabel("Cooking history");
         final JList<String> list = new JList<>(rows);
@@ -42,6 +53,7 @@ public final class CookingHistoryView extends JPanel {
         viewModel.addListener(CookingViewModel.HISTORY, event -> showHistory());
     }
 
+    /** Reloads the cooking history when this screen opens. */
     public void onShown() {
         controller.loadHistory();
     }

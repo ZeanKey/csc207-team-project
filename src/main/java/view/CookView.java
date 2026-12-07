@@ -31,9 +31,16 @@ import java.util.Map;
 
 /** Shows the meals waiting to be cooked and opens their confirmation checklist. */
 public final class CookView extends JPanel {
+    private static final int LAYOUT_GAP = 12;
+    private static final int PAGE_PADDING = 16;
+    private static final int CHECKLIST_WIDTH = 380;
+    private static final int CHECKLIST_MAX_HEIGHT = 300;
+    private static final int CHECKLIST_EXTRA_HEIGHT = 20;
     private static final StockOption USED_UP = new StockOption("Used up", StockChoice.USED_UP);
-    private static final StockOption RUNNING_LOW = new StockOption("Running low", StockChoice.RUNNING_LOW);
-    private static final StockOption STILL_ENOUGH = new StockOption("Still enough", StockChoice.STILL_ENOUGH);
+    private static final StockOption RUNNING_LOW =
+            new StockOption("Running low", StockChoice.RUNNING_LOW);
+    private static final StockOption STILL_ENOUGH =
+            new StockOption("Still enough", StockChoice.STILL_ENOUGH);
 
     private final CookingViewModel viewModel;
     private final CookingController controller;
@@ -42,11 +49,20 @@ public final class CookView extends JPanel {
     private final JButton cook = new JButton("I cooked this");
     private final JLabel status = new JLabel(" ");
 
-    public CookView(CookingViewModel viewModel, CookingController controller, Runnable openHistory) {
-        super(new BorderLayout(0, 12));
+    /**
+     * Builds the pending meals list and its actions.
+     *
+     * @param viewModel supplies the meals, checklist, and status
+     * @param controller runs Cooking actions
+     * @param openHistory opens the history screen
+     */
+    public CookView(CookingViewModel viewModel, CookingController controller,
+                    Runnable openHistory) {
+        super(new BorderLayout(0, LAYOUT_GAP));
         this.viewModel = viewModel;
         this.controller = controller;
-        setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
+        setBorder(BorderFactory.createEmptyBorder(
+                PAGE_PADDING, PAGE_PADDING, PAGE_PADDING, PAGE_PADDING));
 
         final JLabel title = new JLabel("Meals to cook this week");
         title.setLabelFor(mealList);
@@ -58,7 +74,8 @@ public final class CookView extends JPanel {
                                                           boolean selected, boolean focused) {
                 super.getListCellRendererComponent(list, value, index, selected, focused);
                 if (value instanceof PendingMeal meal) {
-                    final String day = meal.slot().getDay().getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+                    final String day = meal.slot().getDay()
+                            .getDisplayName(TextStyle.FULL, Locale.ENGLISH);
                     final String type = meal.slot().getMealType().name().toLowerCase(Locale.ROOT);
                     setText(day + " " + type + "  •  " + meal.recipeName());
                 }
@@ -85,6 +102,7 @@ public final class CookView extends JPanel {
         viewModel.addListener(CookingViewModel.STATUS, event -> showStatus());
     }
 
+    /** Reloads the pending list when this screen opens. */
     public void onShown() {
         controller.loadMeals();
     }
@@ -123,7 +141,8 @@ public final class CookView extends JPanel {
             if (item.inPantry()) {
                 final JComboBox<StockOption> choice = new JComboBox<>(
                         new StockOption[]{USED_UP, RUNNING_LOW, STILL_ENOUGH});
-                choice.setSelectedItem(item.stockLevel() == StockLevel.LOW ? RUNNING_LOW : STILL_ENOUGH);
+                choice.setSelectedItem(
+                        item.stockLevel() == StockLevel.LOW ? RUNNING_LOW : STILL_ENOUGH);
                 label.setLabelFor(choice);
                 choices.put(item.name(), choice);
                 row.add(choice);
@@ -138,13 +157,17 @@ public final class CookView extends JPanel {
         }
 
         final JScrollPane checklist = new JScrollPane(items);
-        checklist.setPreferredSize(new Dimension(380, Math.min(300, items.getPreferredSize().height + 20)));
-        final int answer = JOptionPane.showOptionDialog(this, checklist, "Confirm " + meal.recipeName(),
+        checklist.setPreferredSize(new Dimension(CHECKLIST_WIDTH,
+                Math.min(CHECKLIST_MAX_HEIGHT, items.getPreferredSize().height
+                        + CHECKLIST_EXTRA_HEIGHT)));
+        final int answer = JOptionPane.showOptionDialog(
+                this, checklist, "Confirm " + meal.recipeName(),
                 JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE, null,
                 new String[]{"Confirm", "Cancel"}, "Cancel");
         if (answer == JOptionPane.OK_OPTION) {
             final Map<IngredientName, StockChoice> selected = new LinkedHashMap<>();
-            choices.forEach((name, choice) -> selected.put(name, choice.getItemAt(choice.getSelectedIndex()).value()));
+            choices.forEach((name, choice) ->
+                    selected.put(name, choice.getItemAt(choice.getSelectedIndex()).value()));
             controller.completeMeal(meal, selected);
         }
     }

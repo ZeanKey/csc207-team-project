@@ -6,7 +6,14 @@ import entity.MealSlot;
 import java.time.LocalDate;
 import java.util.Map;
 
-/** The meal shown in the checklist and one choice per ingredient in the pantry. */
+/**
+ * The meal shown in the checklist and one choice per ingredient in the pantry.
+ *
+ * @param weekStart the Monday of the planned week
+ * @param slot the selected day and meal type
+ * @param recipeId the ID of the recipe shown when the checklist opened
+ * @param stockChoices the choices for ingredients present in the fridge
+ */
 public record CompleteMealInputData(LocalDate weekStart, MealSlot slot, String recipeId,
                                     Map<IngredientName, StockChoice> stockChoices) {
 
