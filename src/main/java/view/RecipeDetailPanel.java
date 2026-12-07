@@ -55,7 +55,8 @@ public final class RecipeDetailPanel extends JPanel {
         super(new BorderLayout(GAP, GAP));
         image = new RecipeImageView(imageWidth, imageHeight);
         image.setMaximumSize(new Dimension(imageWidth, imageHeight));
-        name.setFont(name.getFont().deriveFont(Font.BOLD, name.getFont().getSize2D() * NAME_FONT_SCALE));
+        name.setFont(name.getFont().deriveFont(
+                Font.BOLD, name.getFont().getSize2D() * NAME_FONT_SCALE));
 
         final ContentPanel content = new ContentPanel();
         content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
@@ -155,12 +156,14 @@ public final class RecipeDetailPanel extends JPanel {
         }
 
         @Override
-        public int getScrollableUnitIncrement(Rectangle visibleRect, int orientation, int direction) {
+        public int getScrollableUnitIncrement(Rectangle visibleRect, int orientation,
+                                              int direction) {
             return SCROLL_STEP;
         }
 
         @Override
-        public int getScrollableBlockIncrement(Rectangle visibleRect, int orientation, int direction) {
+        public int getScrollableBlockIncrement(Rectangle visibleRect, int orientation,
+                                               int direction) {
             return visibleRect.height;
         }
 

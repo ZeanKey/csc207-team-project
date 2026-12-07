@@ -45,7 +45,8 @@ public final class RecipeDetailView extends JPanel implements RecipeDetailViewMo
     private final JComboBox<String> day = new JComboBox<>(dayNames());
     private final JComboBox<String> meal = new JComboBox<>(MEALS);
     private final JButton addToPlan = new JButton(ADD_BUTTON_TEXT);
-    private final JPanel addControls = new JPanel(new FlowLayout(FlowLayout.TRAILING, LAYOUT_GAP, 0));
+    private final JPanel addControls =
+            new JPanel(new FlowLayout(FlowLayout.TRAILING, LAYOUT_GAP, 0));
     private AddToMealPlanController addToMealPlanController;
 
     /**
@@ -60,7 +61,8 @@ public final class RecipeDetailView extends JPanel implements RecipeDetailViewMo
         this.viewModel = Objects.requireNonNull(viewModel);
         this.viewManagerModel = Objects.requireNonNull(viewManagerModel);
         this.viewModel.addListener(this);
-        setBorder(BorderFactory.createEmptyBorder(PAGE_PADDING, PAGE_PADDING, PAGE_PADDING, PAGE_PADDING));
+        setBorder(BorderFactory.createEmptyBorder(
+                PAGE_PADDING, PAGE_PADDING, PAGE_PADDING, PAGE_PADDING));
 
         back.addActionListener(event -> goBack());
         addToPlan.addActionListener(event -> addToPlan());

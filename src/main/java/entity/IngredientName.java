@@ -38,8 +38,12 @@ public final class IngredientName {
     private final String displayName;
     private final String key;
 
-    /*
-    TODO
+    /**
+     * Creates a name from an already trimmed display name and its key.
+     * Use {@link #fromRawName(String)} instead.
+     *
+     * @param displayName the name as shown to the user
+     * @param key the normalized key
      */
     private IngredientName(String displayName, String key) {
         this.displayName = displayName;
@@ -50,6 +54,7 @@ public final class IngredientName {
      * Creates an ingredient name from user- or API-provided text.
      *
      * @param rawName the ingredient name
+     * @return the ingredient name with its display name and normalized key
      * @throws IllegalArgumentException if the name is null or blank
      */
     public static IngredientName fromRawName(String rawName) throws IllegalArgumentException {
@@ -66,15 +71,20 @@ public final class IngredientName {
         return new IngredientName(displayName, key);
     }
 
-    /*
-    TODO
+    /**
+     * Returns the name as the user or the API wrote it, trimmed.
+     *
+     * @return the display name
      */
     public String getDisplayName() {
         return displayName;
     }
 
-    /*
-    TODO
+    /**
+     * Returns the normalized name used for comparison: lower-cased, with
+     * spaces and underscores collapsed and known aliases replaced.
+     *
+     * @return the normalized key
      */
     public String getKey() {
         return key;
@@ -98,8 +108,12 @@ public final class IngredientName {
         return ALIASES.getOrDefault(spelling, spelling);
     }
 
-    /*
-    TODO
+    /**
+     * Compares names by their normalized keys, so different spellings of
+     * the same ingredient are equal.
+     *
+     * @param other the object to compare with
+     * @return true if other is an ingredient name with the same key
      */
     @Override
     public boolean equals(Object other) {
@@ -113,16 +127,20 @@ public final class IngredientName {
         return key.equals(that.key);
     }
 
-    /*
-    TODO
+    /**
+     * Returns a hash code of the key, consistent with {@link #equals(Object)}.
+     *
+     * @return the hash code
      */
     @Override
     public int hashCode() {
         return key.hashCode();
     }
 
-    /*
-    TODO
+    /**
+     * Returns the display name.
+     *
+     * @return the name as shown to the user
      */
     @Override
     public String toString() {
