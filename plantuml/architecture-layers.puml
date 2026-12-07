@@ -1,0 +1,129 @@
+@startuml architecture-layers
+skinparam nodesep 40
+
+skinparam dpi 150
+
+skinparam titleFontSize 18
+'skinparam defaultFontSize 16
+title MealMate: Clean Architecture layers
+
+
+allowmixing
+
+skinparam linetype ortho
+
+skinparam packageStyle rectangle
+
+skinparam package {
+  BackgroundColor #ADD8E6
+  FontColor black
+  BorderColor white
+  TitleAlignment right
+}
+
+skinparam class {
+  BackgroundColor white '#ADD8E6
+  FontColor black
+  BorderColor black
+}
+
+together{
+package " " as foo #white {
+package "Interface Adapters\n(interface_adapter)" as IAP #lightgreen {
+  class "Controllers\n<size:10>e.g. ViewRecipeController</size>" as N_Controller
+  class second <<spacer>>
+  class "Presenters\n<size:10>e.g. ViewRecipePresenter</size>" as N_Presenter
+  class "View Models\n<size:10>e.g. RecipeDetailViewModel, ViewManagerModel</size>" as N_ViewModel
+}
+
+package "Frameworks & Drivers\n(view)" as FD2 #lightblue {
+  class "Swing Views\n<size:10>e.g. RecipeDetailView, ViewManager</size>" as N_View
+}
+}
+
+second -[hidden]up-> N_Controller
+second -[hidden]down-> N_Presenter
+
+
+package "Application Business Rules\n(use_case)" as ABR #pink {
+
+  together {
+  class "Interactors\n<size:10>e.g. ViewRecipeInteractor</size>" as N_UseCaseInteractor
+
+  interface "Input Boundaries" as N_InputBoundary
+  }
+  class "Input Data" as N_InputData
+
+  interface "Output Boundaries" as N_OutputBoundary
+  class "Output Data" as N_OutputData
+  interface "Data Access Interfaces\n<size:10>one per use case</size>" as N_DataAccessInterface
+}
+
+package "Enterprise\nBusiness Rules\n(entity)" as EBR #lightyellow {
+  class "Entities\n<size:10>IngredientName, Recipe, MealPlan, ...</size>" as N_Entities
+}
+
+
+package "Frameworks & Drivers\n(data_access)" as FD #lightblue {
+  class "Data Access Objects\n<size:10>File*, MealDb*, InMemory*</size>" as N_DataAccess
+  database "data/*.json" as N_Database
+  cloud "TheMealDB API" as N_API
+}
+
+N_UseCaseInteractor -[norank]-> N_InputData
+
+N_DataAccess -up--> N_Entities
+N_UseCaseInteractor -right->  N_Entities
+'STEP 5 Use Case Interactor to Entities
+N_Presenter -down-> N_ViewModel
+'STEP 7 Presenter to View Model
+N_View -up-> N_ViewModel
+'N_DataAccess -up--> N_Entities
+N_DataAccess -[norank]---> N_Database
+'STEP 4 Data Access to Database
+N_DataAccess .up.|> N_DataAccessInterface
+N_View -up-----> N_Controller
+'STEP 1 View to Controller
+
+EBR -[hidden]down- "FD"
+IAP -[hidden]down- "FD"
+EBR -[hidden]down--- "FD"
+IAP -[hidden]right- ABR
+
+N_Controller -[hidden]down-> N_Presenter
+N_Presenter -[hidden]down-> N_ViewModel
+
+N_InputData -[hidden]down- N_InputBoundary
+N_InputBoundary -[hidden]down- N_OutputBoundary
+N_OutputBoundary -[hidden]down- N_OutputData
+
+N_Presenter .right.|> N_OutputBoundary
+N_Presenter -right-> N_OutputData
+N_Controller -right-> N_InputData
+N_Controller -right-> N_InputBoundary
+' STEP 2 Controller to Input Boundary
+
+N_UseCaseInteractor -[norank]-> N_OutputBoundary
+' STEP 6 Use Case Interactor to Output Boundary
+N_UseCaseInteractor -[norank]-> N_OutputData
+N_UseCaseInteractor -down--> N_DataAccessInterface
+' STEP 3 Use Case Interactor to Data Access Interface
+
+N_UseCaseInteractor .[norank].|> N_InputBoundary
+
+FD2 -[hidden]up-> N_OutputData
+
+FD2 -[hidden]up-> N_OutputData
+
+FD2 -[hidden]right---------> "FD"
+
+
+N_DataAccess -[norank]-> N_API
+
+
+hide empty members
+
+hide hideme
+hide <<spacer>>
+
+@enduml

@@ -1,0 +1,78 @@
+@startuml view-architecture
+skinparam shadowing false
+skinparam defaultFontSize 12
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam nodesep 30
+skinparam ranksep 35
+skinparam ArrowColor #333333
+skinparam package {
+  FontColor black
+  BorderColor white
+  TitleAlignment right
+}
+skinparam rectangle {
+  BackgroundColor white
+  BorderColor black
+}
+skinparam sameClassWidth true
+skinparam minClassWidth 190
+
+package "Frameworks & Drivers (view)" as FD #lightblue {
+  rectangle "<b>UC1</b>\nRecipeSearchView\nRecipeDetailView\nRecipeDetailPanel" as V1
+  rectangle "<b>UC3</b>\nMealPlanView" as V3
+  rectangle "<b>UC2</b>\nPantryView\nAddPantryItemDialog" as V2
+  rectangle "<b>UC4</b>\nShoppingListView" as V4
+  rectangle "<b>UC5</b>\nCookView\nCookingHistoryView" as V5
+  rectangle "<i>shared</i>\nViewManager\nNavigationBar" as VS
+}
+
+package "Interface Adapters (interface_adapter)" as IA #lightgreen {
+  rectangle "<b>UC1</b>\nsearch_recipes, view_recipe\nrecipe_detail, add_to_meal_plan" as A1
+  rectangle "<b>UC3</b>\nmeal_plan, load_meal_plan\nmove_planned_meal\nremove_planned_meal" as A3
+  rectangle "<b>UC2</b>\npantry, load_pantry\nadd_pantry_item\nupdate_stock_level\nremove_pantry_item" as A2
+  rectangle "<b>UC4</b>\nshopping_list\nload_shopping_list\ngenerate_shopping_list\ntoggle_bought" as A4
+  rectangle "<b>UC5</b>\ncooking" as A5
+  rectangle "<i>shared</i>\nViewManagerModel" as AS
+}
+
+package "Application Business Rules (use_case)" as ABR #pink {
+  rectangle "<b>UC1</b>\nsearch_recipes (1a)\nview_recipe (1b)\nadd_to_meal_plan (1c)" as U1
+  rectangle "<b>UC3</b>\nload_meal_plan (3a)\nmove_planned_meal,\nremove_planned_meal (3b)" as U3
+  rectangle "<b>UC2</b>\nload_pantry (2a)\nadd_pantry_item (2b)\nupdate_stock_level,\nremove_pantry_item (2c)" as U2
+  rectangle "<b>UC4</b>\nload_shopping_list,\ngenerate_shopping_list (4a)\ntoggle_bought (4b)" as U4
+  rectangle "<b>UC5</b>\nload_uncooked_meals,\nprepare_checklist,\ncomplete_meal (5a)\nload_cooking_history (5b)" as U5
+}
+
+package "Enterprise Business Rules (entity)" as EBR #lightyellow {
+  rectangle "<i>shared</i>\nIngredientName, Recipe, MealPlan, Pantry,\nShoppingList, CookingRecord, ..." as E
+}
+
+V1 -down-> A1
+V3 -down-> A3
+V2 -down-> A2
+V4 -down-> A4
+V5 -down-> A5
+A1 -down-> U1
+A3 -down-> U3
+A2 -down-> U2
+A4 -down-> U4
+A5 -down-> U5
+U1 -down-> E
+U3 -down-> E
+U2 -down-> E
+U4 -down-> E
+U5 -down-> E
+
+VS -down-> AS
+A1 -[#555555,dashed]right-> AS
+V3 -[#D9822B,thickness=2]left-> V1
+A3 -[#D9822B,thickness=2]left-> A1
+
+V1 -[hidden]right- V3
+V3 -[hidden]right- V2
+V2 -[hidden]right- V4
+V4 -[hidden]right- V5
+V5 -[hidden]right- VS
+
+@enduml

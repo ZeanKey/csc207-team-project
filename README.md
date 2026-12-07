@@ -1,5 +1,26 @@
 # MealMate
 
+A Java Swing desktop app that plans a week of meals from what is in your fridge: find recipes, plan the week, shop for what is missing, and log what you cooked.
+
+**Current status:** all five use cases are merged and reachable from one window (`app.Main`) through the nav bar: Recipes, Fridge, Meal Plan, Shopping List and Cook. Recipes come from TheMealDB; the fridge, meal plans, shopping list and cooking history are saved as JSON files. 269 tests pass, with 100% line coverage of the Entity and Use Case layers (see [Testing and Code Quality](#testing-and-code-quality)).
+
+## Contents
+
+- [Team Information](#team-information)
+- [Project Domain](#project-domain)
+- [User Stories](#user-stories)
+- [Use Cases](#use-cases)
+- [Minimal Viable Product (MVP)](#minimal-viable-product-mvp)
+- [Interactors](#interactors)
+- [Entities](#entities)
+- [API Usage](#api-usage)
+- [View Architecture](#view-architecture)
+- [Data Access](#data-access)
+- [Design Diagrams](#design-diagrams)
+- [How to Run](#how-to-run)
+- [Testing and Code Quality](#testing-and-code-quality)
+- [Notes](#notes)
+
 ---
 
 ## Team Information
@@ -207,26 +228,30 @@ Each lead splits their use case into small Interactors, one per user action. Eac
 ### IngredientName (value object)
 Every ingredient in the app is compared through this class, never through a raw `String`.
 
-+ Normalization rules:
-- TODO
++ Normalization rules (how the key is built):
+1. Underscores become spaces (the filter endpoint uses `chicken_breast`), runs of whitespace collapse to one space, the ends are trimmed, and the result is lower-cased.
+2. A known alias is replaced by its canonical spelling, e.g. `tomatoes` → `tomato`, `scallions` → `spring onions`, `minced beef` → `ground beef`. Only spellings of the same ingredient are aliases; related ingredients such as "Chopped Tomatoes" and "Tomato" stay different.
 + Fields:
-- `displayName: String` as shown to the user 
-- `key: String` key used to access API and normalization
+- `displayName: String` the trimmed name as the user or the API wrote it; never changed by normalization
+- `key: String` the normalized name, used for comparison
 + Methods:
-- `equals(Object): boolean` Desc TODO 
-- `hashCode(): int` Desc TODO
-- `getDisplayName(): String` Desc TODO
-- `toString(): String` Desc TODO
+- `equals(Object): boolean` two names are equal when their keys are equal, so "Chicken Breasts" equals "chicken_breast"
+- `hashCode(): int` hash of the key, consistent with `equals`, so names work as map keys (e.g. in `Pantry`)
+- `getDisplayName(): String` returns the display name
+- `getKey(): String` returns the normalized key
+- `toString(): String` returns the display name
 + Static Methods:
-- `fromRawName(String): IngredientName` Desc TODO
+- `fromRawName(String): IngredientName` creates a name from user or API text; throws `IllegalArgumentException` if the text is `null` or blank
 
 ### RecipeIngredient
 + Fields: 
 - `name: IngredientName`
-- `measure: String`
+- `measure: String` free text from the recipe, e.g. "1/4 cup" or "sprinkling"
 + Methods:
-- `getMeasureDescription(): String` TODO
-- `getDisplayName(): String` TODO
+- `getName(): IngredientName` returns the name, for comparing with fridge items
+- `getDisplayName(): String` returns the name as shown to the user
+- `getMeasureDescription(): String` returns the measure text unchanged
+- `equals(Object)` / `hashCode()` compare both the name and the measure
 
 ### Recipe
 A read-only snapshot of a recipe. The data source supplies an ID intended to remain stable across snapshots of the same recipe.
@@ -266,9 +291,10 @@ A read-only snapshot of a recipe. The data source supplies an ID intended to rem
 - `MealType`: `BREAKFAST`, `LUNCH`, `DINNER`
 
 ### PlannedMeal
-- Fields: `recipeId`, `recipeName`, `ingredients: List<RecipeIngredient>` (a copy taken when the meal is added), `cooked: boolean`
-- The ingredient copy means use cases 3, 4 and 5 never need the API.
-- Methods: `markCooked()` (fails if already cooked). This only changes the `cooked` field; it doesn't create anything.
+- Fields: `recipeId`, `recipeName`, `category`, `area`, `instructions`, `thumbnail: URI` (the last four may be `null`), `ingredients: List<RecipeIngredient>`, `cooked: boolean`. Together these are a snapshot of the recipe taken when the meal is added.
+- The snapshot means use cases 3, 4 and 5 never need the API.
+- Static methods: `fromRecipe(recipe)` takes the snapshot from a `Recipe` (used by 1c); `restore(...)` rebuilds a saved meal, including its `cooked` flag, when a DAO reads it back.
+- Methods: `copy()` returns an independent copy; `markCooked()` (fails if already cooked). `markCooked()` only changes the `cooked` field; it doesn't create anything.
 
 ### MealPlan
 - Fields: `weekStart: LocalDate` (always a Monday), `meals: Map<MealSlot, PlannedMeal>`
@@ -281,7 +307,7 @@ A read-only snapshot of a recipe. The data source supplies an ID intended to rem
 - Fields: `weekStart: LocalDate`, `items: List<ShoppingItem>`
 - Methods: `toggleBought(name)`
 
-### CookingRecord
+### CookingRecord (record)
 - Fields: `recipeId`, `recipeName`, `cookedOn: LocalDate`, `weekStart: LocalDate`, `slot: MealSlot`
 - A new record is appended every time a meal is cooked. A slot can be completed only once, but the same recipe can be cooked many times in different slots and weeks, so counting records gives "most cooked" without contradiction.
 
@@ -289,12 +315,15 @@ A read-only snapshot of a recipe. The data source supplies an ID intended to rem
 
 | Entity | 1 Recipes | 2 Fridge | 3 Plan | 4 Shopping | 5 Cooking |
 |---|---|---|---|---|---|
-| `IngredientName` | ✓ | ✓ | | ✓ | ✓ |
-| `Recipe`, `RecipeIngredient` | ✓ | | ✓ (via `PlannedMeal`) | ✓ (via `PlannedMeal`) | ✓ (via `PlannedMeal`) |
-| `Pantry`, `PantryItem`, `StockLevel` | | ✓ | | reads | writes |
-| `MealPlan`, `PlannedMeal`, `MealSlot` | writes (1c) | | ✓ | reads | writes `cooked` |
+| `IngredientName` | via `RecipeIngredient` | ✓ | via `RecipeIngredient` | ✓ | ✓ |
+| `Recipe` | ✓ (1b shows it; 1c turns it into a `PlannedMeal`) | | | | |
+| `RecipeIngredient` | ✓ | | ✓ (via `PlannedMeal`) | ✓ (via `PlannedMeal`) | ✓ (via `PlannedMeal`) |
+| `Pantry`, `PantryItem`, `StockLevel` | | ✓ | | reads | reads (checklist), writes (5a) |
+| `MealPlan`, `PlannedMeal`, `MealSlot`, `MealType` | writes (1c) | | ✓ | reads | reads, writes `cooked` (5a) |
 | `ShoppingList`, `ShoppingItem` | | | | ✓ | |
-| `CookingRecord` | | | | | ✓ |
+| `CookingRecord` | | | | | ✓ (5a writes, 5b reads) |
+
+Checked against the `entity` imports of each use case package. Use cases 3, 4 and 5 never use `Recipe`: a planned meal keeps its own snapshot of the recipe.
 
 ---
 
@@ -307,15 +336,16 @@ A read-only snapshot of a recipe. The data source supplies an ID intended to rem
 **How it is used in the program:**
 - Only two places call the API: the recipe data access object (use case 1) and the ingredient catalog loader (use case 2). Everything else reads local files.
 - We use the free test key `1`. Filtering by several ingredients at once is a paid feature, so we don't use it.
-- Recipe caching is planned; the current recipe search requires an internet connection.
+- Recipes are not cached: searching and opening a recipe need an internet connection. A recipe added to the meal plan is saved as a snapshot (see `PlannedMeal`), so use cases 3, 4 and 5 work offline.
+- If the API can't be reached, Recipes shows an error and the rest of the app keeps working.
 
-| Endpoint | Purpose | Used by |
-|---|---|---|
-| `search.php?s=<name>` | Search by recipe name; returns full recipes | 1a |
-| `filter.php?i=<ingredient>` | Search by one ingredient; returns partial recipe data | 1a |
-| `lookup.php?i=<id>` | Full recipe by id | 1a (to complete ingredient results), 1b |
-| `list.php?i=list` | All known ingredient names | 2b (catalog) |
-| `random.php` | One random recipe | 1 (extension) |
+| Endpoint | Purpose | Used by | Status |
+|---|---|---|---|
+| `search.php?s=<name>` | Search by recipe name; returns full recipes | 1a | In use (`MealDbRecipeDataAccessObject`) |
+| `filter.php?i=<ingredient>` | Search by one ingredient; returns partial recipe data | 1a | In use (`MealDbRecipeDataAccessObject`) |
+| `lookup.php?i=<id>` | Full recipe by id | 1b | In use (`MealDbRecipeDataAccessObject`) |
+| `list.php?i=list` | All known ingredient names | 2b (catalog) | In use; cached in `cache/ingredients.json` (`MealDbIngredientCatalogDataAccessObject`) |
+| `random.php` | One random recipe | 1 (extension) | Not implemented |
 
 **What the responses look like** (abridged from real responses):
 
@@ -355,7 +385,7 @@ The ingredient list (`list.php?i=list`), several hundred entries and about 600 K
 - Ingredients come as 20 numbered pairs (`strIngredient1`…`strIngredient20`, `strMeasure1`…`strMeasure20`). Unused pairs are `""` or `null`, so the parser has to skip both.
 - **Amounts can't be calculated with.** Measures are free text with different units for every ingredient ("1 pound", "1 tin", "6 leaves", "sprinkling"), and the fridge doesn't know how many grams of anything it holds. That is why the fridge uses a stock level (enough / running low) instead of quantities, and why the user tells the app what was used up after cooking.
 - **Names aren't spelled consistently.** The catalog says `"Chicken"`, recipes use lowercase like `"garlic"`, and the filter endpoint expects `chicken_breast`. `IngredientName` normalizes all of these.
-- When nothing matches, the API is documented to return `{"meals": null}`. The parser must treat `null` and an empty array the same way. (To verify in lab.)
+- When nothing matches, `search.php` and `filter.php` return `{"meals": null}`. The parser treats `null` like an empty list, so the user sees "no recipes found" rather than an error.
 
 ---
 
@@ -375,22 +405,29 @@ We follow ca-login: a `CardLayout` panel controlled by `ViewManager`, whose stat
 
 **Rules for how Views work together:**
 
-1. **A Presenter only writes to its own use case's ViewModel.** No member's Presenter ever changes another member's ViewModel. Presenters may switch the visible View through `ViewManagerModel`, as in ca-login's `LoginPresenter`.
+1. **A Presenter only writes to its own use case's ViewModel.** No member's Presenter ever changes another member's ViewModel. Presenters may switch the visible View through `ViewManagerModel`, as in ca-login's `LoginPresenter`; at the moment only Use Case 1 does this (search ↔ details).
 2. **Nobody calls another member's Controller.** A View only holds the Controllers of its own lead's use cases. When a use case needs data that another use case produces, it gets it through its own data access interface, and the DAO that owns that file implements that interface too (see [Data Access](#data-access)). For example, 1c (add to plan) declares `AddToMealPlanDataAccessInterface`, and `FileMealPlanDataAccessObject`, which also serves 3, implements it. Members' pages are connected only through the nav bar.
-3. **Views reload whenever they are shown.** Each owner provides a small "load" use case (2a, 3a, loading the saved list in 4, 5b). We add one thing to ca-login's `ViewManager`: every View implements `onShown()`, and `ViewManager` calls it each time a View becomes visible, no matter who switched to it (the nav bar, a Back button, or a Presenter). `onShown()` calls the View's own load controller. So when 1c adds a meal or 5a changes the fridge, the Meal Plan and Fridge pages show the new data the next time they appear, with no messages between members' code.
+3. **Views reload whenever they are shown.** Each owner provides a small "load" use case (2a, 3a, loading the saved list in 4, 5b). We add one thing to ca-login's `ViewManager`: a page that shows saved data registers an action when it is added (`addView(name, page, page::onShown)`), and `ViewManager` runs it each time that page becomes visible, no matter who switched to it (the nav bar, a Back button, or a Presenter). The Fridge, Meal Plan, Shopping List and Cook pages use this to call their own load controller. So when 1c adds a meal or 5a changes the fridge, the Meal Plan and Fridge pages show the new data the next time they appear, with no messages between members' code. The Recipes pages register an empty action, because they only show what the user just searched for or opened.
 4. **Moving between pages happens only inside one member's own Views** (search ↔ details, Cook ↔ History), through their own Presenters.
 
-So each member's code depends only on the shared entities, the shared `ViewManagerModel`, and the data access interfaces their own use cases declare.
+So each member's code depends only on the shared entities, the shared app shell (`ViewManagerModel`, `ViewManager`, the nav bar), and the data access interfaces their own use cases declare. The one deliberate exception is the Meal Plan page (Use Case 3), which reuses Use Case 1's `RecipeDetailPanel` and `RecipeDetailState` to show a planned recipe (#103, #111).
+
+![Dependencies of each member's code](https://www.plantuml.com/plantuml/proxy?fmt=svg&src=https://raw.githubusercontent.com/ZeanKey/csc207-team-project/main/plantuml/view-architecture.puml)
+
+([source](plantuml/view-architecture.puml))
 
 ---
 
 ## Data Access
 
-Following ca-login, each use case declares the small data access interface it needs, and one class per stored file implements all the interfaces that touch that file. For example, `FileMealPlanDataAccessObject` implements the interfaces of 1c, 3a, 3b, 4a, 5a and 5c. Every interface also gets an in-memory implementation for unit tests and for working before the file version is ready.
+Following ca-login, each use case declares the small data access interface it needs, and one class per stored file implements all the interfaces that touch that file. For example, `FileMealPlanDataAccessObject` implements the interfaces of 1c, 3a, 3b and 4a, and `SharedCookingDataAccessObject` reuses it for 5a. Several interfaces also have in-memory implementations, used by unit tests and the demos.
+
+![Data access interfaces and the classes that implement them](https://www.plantuml.com/plantuml/proxy?fmt=svg&src=https://raw.githubusercontent.com/ZeanKey/csc207-team-project/main/plantuml/data-access.puml)
+
+([source](plantuml/data-access.puml))
 
 | Stored data | File | Read by | Written by |
 |---|---|---|---|
-| Recipe cache | `cache/recipes.json` | 1 | 1 |
 | Ingredient catalog | `cache/ingredients.json` | 2b | 2 (first run) |
 | Fridge | `data/pantry.json` | 2, 4, 5a | 2, 5a |
 | Meal plans (by week) | `data/mealplans.json` | 1c, 3, 4, 5a, 5c | 1c, 3, 5a |
@@ -401,40 +438,43 @@ Following ca-login, each use case declares the small data access interface it ne
 
 JSON is read and written with `org.json`, and HTTP calls use OkHttp, the same libraries as ca-login.
 
-**Shared foundation that must be merged into `main` before anyone starts their use case:**
-- All entities above, with unit tests (`IngredientName` in particular)
-- `ViewManager`, `ViewManagerModel`, the main window with the nav bar, and an `AppBuilder` with an empty slot per View
-- The data access interfaces for each use case (method signatures only), plus in-memory versions
-
 ---
 
 ## Design Diagrams
 
-TODO
+### Architecture Overview
 
-### UML Class Diagram
+The layers and their dependencies, drawn on the course's Clean Architecture Typical Scenario Diagram with our own classes ([source](plantuml/architecture-layers.puml)). See also the diagrams under [View Architecture](#view-architecture) and [Data Access](#data-access).
 
-TODO
+![Clean Architecture layers of MealMate](https://www.plantuml.com/plantuml/proxy?fmt=svg&src=https://raw.githubusercontent.com/ZeanKey/csc207-team-project/main/plantuml/architecture-layers.puml)
 
 ### Sequence Diagrams
 
-Sources are in [`plantuml/`](plantuml). The images below are rendered from those sources by the PlantUML server, so if you edit a `.puml` file, re-encode its link (e.g. `java -jar plantuml.jar -encodeurl file.puml`).
+Sources are in [`plantuml/`](plantuml). The images are rendered from the `.puml` files on `main` by the PlantUML server's proxy, so an edited diagram shows up here once its change is merged (GitHub may take a while to refresh its cached copy).
 
 #### Use Case 3: Plan the Week
 
 **3a. View the week** ([source](plantuml/uc3a-load-meal-plan.puml))
 
-![Use Case 3a sequence diagram](https://www.plantuml.com/plantuml/svg/VLHDRzim3BtxLn2vp0RI3biF0uocG9QqG85cBHQiknGOM8jnj2YI9z5D--z7oSv7kpMN81RV8yNtIB5cG_0Z44nGViwmX7jD6-0bmOPe1VcDGpKZD7S6RP5XoywswqVoMLXfsw37DOGbAhVHjeO5ca274VhJagreHY5WJMEZQmiLMHP-XXKx7slxJD2iAzsWPHXymoTT8sjdlw8V00QG4pW_ZnUxk7YDZMSpj9AxGzxFtW5kMuYn3XdR_3_siEM9i-oTCNt-2NiZhFtfCUvrx3DrcRZoATIjriU8KsGSLvM8bb8iiA87crzfG_yYRXz_KyL5gZ0Ttqg568CkUAp8dQUGd4ZK-2NStU4n_MPEaKcizAzNiViGNXOjXPEBP5i9bT7Lgai0CSCWY-SI5g-wQUiDJFpJG3ndPCe7wyXe8gDui0ljwSwxXZo_J9PeQr9vaKcAc2XMBsKCtGOQoJG4trfmTYu7Dg9YN739l1BecQfM2h1J-59awLIYqPvzyBMFJSjHrPvIP16xeyGzaIjxXf5eO0K1RY4RX9n2Mt0qfuIQU9istn4BMGR34F29LEeuG8Ns0yCZWITK6IJsoQuaBxtRo4J91DPeabwNpnKrSMa4t5TCdfRGU18hwGgrYKhato_7qrzNu-kRosaXu8GITEUbo1YpHTi8FTHUgw6iCGDvxtn6ij_fXh1mhLMGomRRrYG1QTtm2-pVYhUNtaRWOwBix_aw_5DKkMsvb_nquTqwZnLb2FBFdo0Ons4Oxw0jA44CmJgGcTMiAHJlTJzlqq8a0GwztLSweeMKhSWOARlk7ZAvIjTjUYE5CAWTi8Fl9Fj2OG1BRSLLiYhBkbm7Onfp7enmFvnfQKhu0izmrilU5nEzEl6pqGZcP6JT0M6XnNoLv81S56Z5c2g-uPP8aIfWDDejOb-vsqHClRoj6xGIOz6IAMNaOXTWSKt31rivjv92qMZ7Gv1dtfFI8dZu2m00)
+![Use Case 3a sequence diagram](https://www.plantuml.com/plantuml/proxy?fmt=svg&src=https://raw.githubusercontent.com/ZeanKey/csc207-team-project/main/plantuml/uc3a-load-meal-plan.puml)
 
 **3b. Move a meal** ([source](plantuml/uc3b-move-planned-meal.puml))
 
-![Use Case 3b move sequence diagram](https://www.plantuml.com/plantuml/svg/bLJ9Rjim4BthAmQ-r4ATzj2R40GGR0K8OiT1dGOf4C2WgR7CcY9LYehZl-yCwQr92xS7orpclLdU3Bto6k5RYp0KzFcoo61YNn04r2Wqz7bphuKnM4xe84r4vwtfwWMwf5qhqmWdQcXNehGRPIfO2jtYwGt-xD18d63RYWfphIe34eqdV2AajuwTkuIilPAg4SP3ZpsnqqU5cnw85dW1bvVyTtNrnlRt08VMU6UrHXU0G-yq0O-dP-0t75W8Ay1fI-XzTSvWHyABN4fADB0iXSHdqxzM6lVv72scYnyeVHgSZF8fEU4xY9Vl_EpWmPeNP5uOh_psJ4Jt3jjGweYa7I4FXtzpmrMUs19rG8NLhlPnGxY4DOEBgoXCHYfhIWUMYafSGgkj7u3KIgvZIBqas95zm6MmKjMAEc7b0Ul6RmEYVKiQ2Rnm5VfWSM09gcQ0hoWxZ_qDudf6TkHqwMmz4jkuu8G6pyRRSE9jRE009XBMziZnhW-QphCaQS9sPCugPK2XxCjqT9jI9siAKRnGyWrTjI25-U1XWU1Gb0a4zCN1gLyvkw7kecfLGXE7n-9LOkELDMIyynZqog1nI3BXjL2Qy-z_BVBH_3g_6HUZD46QDZ0s3gioqEEyUx5QvuZkflD9aOzt9AseCU2WeR9ZUHO-ooV5V3QUFkm8GWX2Sy9RaDR-2qS-vco-puVJwUqXdHF53toniyx7HE7C7_BRucx7PTSd69wS36fIkizbufP8ZzTHO1Rne31hoHQihbm9K-5HsA0stVsdjkUh-bWSr0NOIRDtzKVih0klHe1pJmwewMYcyOuK3HocJFYN11Z1uqXdq3KbHGSjnmZzogaIFiQ1BU7fKm_eRKRdh4kJY3YPTuOCGqNAVlfskYDl2SmueBu8BpzyZcI_0000)
+![Use Case 3b move sequence diagram](https://www.plantuml.com/plantuml/proxy?fmt=svg&src=https://raw.githubusercontent.com/ZeanKey/csc207-team-project/main/plantuml/uc3b-move-planned-meal.puml)
 
 **3b. Remove a meal** ([source](plantuml/uc3b-remove-planned-meal.puml))
 
-![Use Case 3b remove sequence diagram](https://www.plantuml.com/plantuml/svg/bLJ1Rjim3BthAuXSPcFfTjZDA0eOIGeKQDgYtOeU1XIAnBXQ5CcJvARv-v5od6HRXs07svB8Hpu-KaucMOHl4M4YwVLbKS4zhlqhWeGrIWj5lxspqZdKSpegXUoITzrwWK74bN6j378DyKLglp6kWQMq4Oyj-BD3ft2ECSe6QsiQ1mfT8hoGAld0188WxsIKQQLBCE9CdFJHu6O4CW8luFoSFnSNl_l-HN7YNGhUMWmPEad14lHmUZB05PFBr780sX9-KEaaUYgJh9MYSdESfLJutHMNnk9GrS7ZTl43LIfpccbzIsdO1htnpqm3F7lpWjndBfcqFSdfBc3CalTOsX5sV_YlHApst6kq6PLNknxq6y89xXsSNVGDggZRbWg2fI6XDKJhqnYKDMera1g9x4c8t9SAy0rLbx3O8AuU4j4OWvRRSPw_hziMIv4T2S1zEFY_qxMsIonVATYJ0Ane1GsceQ13af9cpoQ8yfLejcIAeAJxa621451g0Hbzja-RNeBVq2nGNOsq52FXx4rXcuntvBpBc9Mje0r8WkAbD9QhBUvdzVJvihwwdarBWNG_iZ9W8k2wJTkJ-9lRv_ciljvX_GeAvVsAcBD8cNdFcnNHaBmlZqBoe5GxOy5vZuozGgp2NY8MWprO7lKYNOC7PR9SPFjFSKwLzr0_plRo0FG2xLEzYtteyXN9S6xgc0gaySKRkSOSmsd1ZyWmWlVJMq7NQc87aJb2qGIZuUCmcngUFes0VaWOWW-bw357mysWITP45-L-aFCL629hu9Wyllbt1v_xOBy0)
+![Use Case 3b remove sequence diagram](https://www.plantuml.com/plantuml/proxy?fmt=svg&src=https://raw.githubusercontent.com/ZeanKey/csc207-team-project/main/plantuml/uc3b-remove-planned-meal.puml)
 
-Use Cases 1, 2, 4 and 5: TODO
+#### Use Case 5: Log Cooking
+
+**5a. Complete a meal** ([source](plantuml/uc5a-complete-meal.puml))
+
+![Use Case 5a sequence diagram](https://www.plantuml.com/plantuml/proxy?fmt=svg&src=https://raw.githubusercontent.com/ZeanKey/csc207-team-project/main/plantuml/uc5a-complete-meal.puml)
+
+**5b. View cooking history** ([source](plantuml/uc5b-cooking-history.puml))
+
+![Use Case 5b sequence diagram](https://www.plantuml.com/plantuml/proxy?fmt=svg&src=https://raw.githubusercontent.com/ZeanKey/csc207-team-project/main/plantuml/uc5b-cooking-history.puml)
 
 ---
 
@@ -444,28 +484,32 @@ Use Cases 1, 2, 4 and 5: TODO
 2. Clone this repository and open it in IntelliJ.
 3. Run `app.Main`.
 
-The first run downloads the ingredient list from TheMealDB, so an internet connection is needed once. (To be finalized.)
+The first run downloads the ingredient list from TheMealDB into `cache/ingredients.json`, so the Fridge page needs an internet connection once. Searching and opening recipes always need a connection. Your fridge, meal plans, shopping list and cooking history are saved as JSON under `data/` in the working directory; delete that folder to start fresh.
 
-### Cook and History (5a and 5b)
+---
 
-Sequence diagrams for [5a Complete a meal](plantuml/uc5a-complete-meal.puml) and
-[5b View history](plantuml/uc5b-cooking-history.puml).
+## Testing and Code Quality
 
-#### Demo in the shared app
+```bash
+mvn test                       # unit tests; also writes the JaCoCo report to target/site/jacoco/
+mvn checkstyle:checkstyle      # style report in target/checkstyle-result.xml
+```
 
-1. Run `app.Main` with two uncooked meals in this week's plan. For the meal you will complete, use one ingredient in the fridge and one missing ingredient that the other meal does not need.
-2. In **Shopping List**, click **Generate** and check that the missing ingredient appears.
-3. In **Cook**, select the meal and click **I cooked this**. Choose **Used up** for the ingredient in the fridge and click **Cancel**. The meal should still be pending and the fridge should be unchanged. Reopen the checklist and confirm the same choice. The completed meal leaves the pending list.
-4. Check **Meal Plan** for the cooked marker and **Fridge** for the inventory change. Generate the shopping list again and check that the ingredient needed only by the completed meal is gone.
-5. Open **History** from **Cook** to see the saved meal. Restart `app.Main` with the same data directory and check the cooked marker, fridge, and history again.
+Every pull request runs both on GitHub Actions ([`ci.yml`](.github/workflows/ci.yml)). The run summary shows coverage by layer and Checkstyle findings by check, and the full reports are uploaded as artifacts.
 
-#### Standalone demo with sample meals
+Results on `main` at `7a04a9d` (2026-12-05):
 
-1. Run `app.CookingDemo` in IntelliJ. To start fresh, pass an unused file path as the first program argument.
-2. Select **Tomato pasta** and click **I cooked this**. Choose **Used up** for Garlic, leave Pasta at **Running low**, and note that Tomato is marked **Not in fridge**.
-3. Click **Confirm**. Tomato pasta leaves the list and **Carrot soup** stays. Open **History** to see Tomato pasta, then close and run the demo with the same file to show that the entry survives.
+| Layer | Line coverage | Branch coverage |
+|---|---|---|
+| `use_case` | 822 / 822 (100%) | 171 / 184 |
+| `entity` | 294 / 294 (100%) | 140 / 140 |
+| `interface_adapter` | 584 / 613 (95.3%) | 63 / 74 |
+| `data_access` | 567 / 654 (86.7%) | 171 / 224 |
+| `view` | 831 / 953 (87.2%) | 197 / 273 |
 
-The standalone demo saves its sample plan, fridge, and history in `target/demo-data/cooking-demo.json` by default. Use a file outside `target/` if you want to keep the save after `mvn clean`.
+- 269 tests, all passing.
+- The Entity and Use Case layers have 100% line coverage, as required for Milestone 4.
+- Checkstyle uses [`config/checkstyle.xml`](config/checkstyle.xml), based on the Sun checks, with adjustments for the course's package names and our brace style. It reports 243 findings, which we are fixing package by package. The build does not fail on findings yet.
 
 ---
 
@@ -473,4 +517,4 @@ The standalone demo saves its sample plan, fridge, and history in `target/demo-d
 
 **Known limitations (by design):**
 - The app doesn't track amounts, only whether an ingredient is there and whether it's running low (see API Usage for why).
-- If a recipe spells an ingredient in a way the catalog doesn't (e.g. "chopped tomatoes" vs "Tomatoes"), the shopping list treats it as missing. A synonym table in `IngredientName` can fix this later.
+- If a recipe names an ingredient differently from the fridge item (e.g. "chopped tomatoes" in the recipe, "Tomatoes" in the fridge), the shopping list counts it as missing. `IngredientName` treats different spellings of the same ingredient as equal (see its alias table), but on purpose keeps related ingredients like these apart, so the list never assumes you have something you don't.
