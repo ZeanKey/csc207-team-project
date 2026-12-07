@@ -17,6 +17,11 @@ public final class CookingPresenter implements LoadUncookedMealsInputBoundary.Ou
         LoadCookingHistoryInputBoundary.OutputBoundary {
     private final CookingViewModel viewModel;
 
+    /**
+     * Creates the presenter shared by Cook and History.
+     *
+     * @param viewModel the view model for both Cooking screens
+     */
     public CookingPresenter(CookingViewModel viewModel) {
         this.viewModel = viewModel;
     }
@@ -24,7 +29,8 @@ public final class CookingPresenter implements LoadUncookedMealsInputBoundary.Ou
     @Override
     public void showMeals(List<PendingMeal> meals) {
         viewModel.setMeals(meals);
-        viewModel.setStatus(meals.isEmpty() ? "No meals to cook. Add one in Meal Plan." : "", false);
+        viewModel.setStatus(
+                meals.isEmpty() ? "No meals to cook. Add one in Meal Plan." : "", false);
     }
 
     @Override

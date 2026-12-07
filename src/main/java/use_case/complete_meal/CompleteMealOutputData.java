@@ -1,5 +1,10 @@
 package use_case.complete_meal;
 
-/** The message to show and whether the cooking view should reload its data. */
+/**
+ * The outcome displayed after a confirmation attempt.
+ *
+ * @param message the result to display
+ * @param refreshRequired whether to reload the pending meal list
+ */
 public record CompleteMealOutputData(String message, boolean refreshRequired) {
 }

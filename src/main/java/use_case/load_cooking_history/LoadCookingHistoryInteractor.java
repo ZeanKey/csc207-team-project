@@ -12,6 +12,12 @@ public final class LoadCookingHistoryInteractor implements LoadCookingHistoryInp
     private final DataAccess dataAccess;
     private final OutputBoundary presenter;
 
+    /**
+     * Creates the cooking history interactor.
+     *
+     * @param dataAccess supplies saved cooking records
+     * @param presenter displays the history or an error
+     */
     public LoadCookingHistoryInteractor(DataAccess dataAccess, OutputBoundary presenter) {
         this.dataAccess = dataAccess;
         this.presenter = presenter;

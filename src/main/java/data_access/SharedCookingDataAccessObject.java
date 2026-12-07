@@ -21,6 +21,11 @@ public final class SharedCookingDataAccessObject implements CompleteMealDataAcce
         LoadCookingHistoryInputBoundary.DataAccess {
     /** History appends must leave the previous log intact if they fail. */
     public interface HistoryStore extends LoadCookingHistoryInputBoundary.DataAccess {
+        /**
+         * Appends a completed meal to the history.
+         *
+         * @param record the meal completion to save
+         */
         void append(CookingRecord record);
     }
 
@@ -28,8 +33,16 @@ public final class SharedCookingDataAccessObject implements CompleteMealDataAcce
     private final UpdateStockLevelDataAccessInterface pantry;
     private final HistoryStore history;
 
+    /**
+     * Connects Cooking to the shared stores.
+     *
+     * @param mealPlans the store used by Meal Plan
+     * @param pantry the store used by Fridge
+     * @param history the store for completed meals
+     */
     public SharedCookingDataAccessObject(MovePlannedMealDataAccessInterface mealPlans,
-                                         UpdateStockLevelDataAccessInterface pantry, HistoryStore history) {
+                                         UpdateStockLevelDataAccessInterface pantry,
+                                         HistoryStore history) {
         this.mealPlans = mealPlans;
         this.pantry = pantry;
         this.history = history;
@@ -57,7 +70,8 @@ public final class SharedCookingDataAccessObject implements CompleteMealDataAcce
         final MealPlan originalPlan = plan == null ? null : copyPlan(plan);
         final Pantry originalPantry = new Pantry();
         for (PantryItem item : loadPantry().sortedByExpiry()) {
-            originalPantry.add(new PantryItem(item.getName(), item.getExpiryDate(), item.getStockLevel()));
+            originalPantry.add(
+                    new PantryItem(item.getName(), item.getExpiryDate(), item.getStockLevel()));
         }
         return new Snapshot(originalPlan, originalPantry);
     }
@@ -91,7 +105,8 @@ public final class SharedCookingDataAccessObject implements CompleteMealDataAcce
             // A write can fail after changing its file, so restore the attempted store too.
             final boolean pantryRestored = !pantryAttempted
                     || restore(() -> pantry.savePantry(beforePantry), saveFailure);
-            final boolean planRestored = restore(() -> mealPlans.saveMealPlan(beforePlan), saveFailure);
+            final boolean planRestored =
+                    restore(() -> mealPlans.saveMealPlan(beforePlan), saveFailure);
             if (!pantryRestored || !planRestored) {
                 throw new RecoveryFailedException(saveFailure);
             }

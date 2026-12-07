@@ -3,7 +3,6 @@ package data_access;
 import entity.CookingRecord;
 import entity.IngredientName;
 import entity.MealPlan;
-import entity.MealSlot;
 import entity.Pantry;
 import entity.PantryItem;
 import entity.PlannedMeal;
@@ -36,6 +35,13 @@ public final class FileCookingDataAccessObject implements CompleteMealDataAccess
     private Pantry pantry;
     private List<CookingRecord> history = List.of();
 
+    /**
+     * Loads a demo save or starts with the supplied sample data.
+     *
+     * @param file the standalone Cooking save file
+     * @param samplePlan the sample meal plan for the current week
+     * @param samplePantry the sample fridge for a new save
+     */
     public FileCookingDataAccessObject(Path file, MealPlan samplePlan, Pantry samplePantry) {
         this.file = file.toAbsolutePath();
         mealPlan = samplePlan;
@@ -99,7 +105,8 @@ public final class FileCookingDataAccessObject implements CompleteMealDataAccess
             pantry = readPantry(data.getJSONArray("pantry"));
             history = FileCookingLogDataAccessObject.readRecords(data.getJSONArray("history"));
         }
-        catch (IOException | JSONException | DateTimeParseException | IllegalArgumentException exception) {
+        catch (IOException | JSONException | DateTimeParseException
+                | IllegalArgumentException exception) {
             throw new IllegalStateException("Could not load Cooking demo data.", exception);
         }
     }

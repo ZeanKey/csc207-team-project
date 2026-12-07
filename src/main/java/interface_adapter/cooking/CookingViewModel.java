@@ -15,7 +15,12 @@ public final class CookingViewModel {
     public static final String STATUS = "status";
     public static final String HISTORY = "history";
 
-    /** A short status message and whether the pending meal list should reload. */
+    /**
+     * A status update for the Cook screen.
+     *
+     * @param message the status to display
+     * @param reloadMeals whether to reload the pending meal list
+     */
     public record Status(String message, boolean reloadMeals) {
     }
 
@@ -26,10 +31,21 @@ public final class CookingViewModel {
     private String historyMessage = "";
     private Status status = new Status("", false);
 
+    /**
+     * Subscribes to changes in one Cooking property.
+     *
+     * @param property the name of the property to watch
+     * @param listener the listener to notify
+     */
     public void addListener(String property, PropertyChangeListener listener) {
         events.addPropertyChangeListener(property, listener);
     }
 
+    /**
+     * Returns the pending meals displayed in Cook.
+     *
+     * @return the current pending list
+     */
     public List<PendingMeal> getMeals() {
         return meals;
     }
@@ -39,6 +55,11 @@ public final class CookingViewModel {
         events.firePropertyChange(MEALS, null, this.meals);
     }
 
+    /**
+     * Returns the ingredients for the confirmation dialog.
+     *
+     * @return the current ingredient checklist
+     */
     public List<ChecklistItem> getChecklist() {
         return checklist;
     }
@@ -48,20 +69,35 @@ public final class CookingViewModel {
         events.firePropertyChange(CHECKLIST, null, this.checklist);
     }
 
+    /**
+     * Returns the completed meals displayed in History.
+     *
+     * @return the current history list
+     */
     public List<HistoryEntry> getHistory() {
         return history;
     }
 
+    /**
+     * Returns the message shown under the history list.
+     *
+     * @return the history message
+     */
     public String getHistoryMessage() {
         return historyMessage;
     }
 
-    void setHistory(List<HistoryEntry> history, String message) {
-        this.history = List.copyOf(history);
+    void setHistory(List<HistoryEntry> entries, String message) {
+        history = List.copyOf(entries);
         historyMessage = message;
         events.firePropertyChange(HISTORY, null, this.history);
     }
 
+    /**
+     * Returns the current Cook status.
+     *
+     * @return the status message and reload request
+     */
     public Status getStatus() {
         return status;
     }

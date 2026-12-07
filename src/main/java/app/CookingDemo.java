@@ -26,10 +26,17 @@ import java.util.List;
 /** Runs the Cook and History screens using sample meals and a local demo file. */
 public final class CookingDemo {
     private static final Path DEFAULT_FILE = Path.of("target", "demo-data", "cooking-demo.json");
+    private static final int WINDOW_WIDTH = 520;
+    private static final int WINDOW_HEIGHT = 360;
 
     private CookingDemo() {
     }
 
+    /**
+     * Opens the standalone Cooking demo.
+     *
+     * @param args an optional path to the demo save file
+     */
     public static void main(String[] args) {
         final Path file = args.length == 0 ? DEFAULT_FILE : Path.of(args[0]);
         SwingUtilities.invokeLater(() -> showFrame(file));
@@ -41,14 +48,15 @@ public final class CookingDemo {
             screens = createScreens(file, Clock.systemDefaultZone());
         }
         catch (IllegalStateException exception) {
-            JOptionPane.showMessageDialog(null, exception.getMessage(), "Cooking", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(
+                    null, exception.getMessage(), "Cooking", JOptionPane.ERROR_MESSAGE);
             return;
         }
 
         final JFrame frame = new JFrame("MealMate — Cooking Demo");
         frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
         frame.setContentPane(screens);
-        frame.setSize(520, 360);
+        frame.setSize(WINDOW_WIDTH, WINDOW_HEIGHT);
         frame.setLocationRelativeTo(null);
         frame.setVisible(true);
     }

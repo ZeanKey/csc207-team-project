@@ -15,7 +15,15 @@ public final class LoadUncookedMealsInteractor implements LoadUncookedMealsInput
     private final OutputBoundary presenter;
     private final Clock clock;
 
-    public LoadUncookedMealsInteractor(DataAccess dataAccess, OutputBoundary presenter, Clock clock) {
+    /**
+     * Creates the pending meals interactor.
+     *
+     * @param dataAccess reads the saved meal plan
+     * @param presenter displays pending meals or an error
+     * @param clock supplies the current date
+     */
+    public LoadUncookedMealsInteractor(DataAccess dataAccess, OutputBoundary presenter,
+                                     Clock clock) {
         this.dataAccess = dataAccess;
         this.presenter = presenter;
         this.clock = clock;
@@ -34,7 +42,8 @@ public final class LoadUncookedMealsInteractor implements LoadUncookedMealsInput
             return;
         }
 
-        final List<PendingMeal> meals = plan == null ? List.of() : plan.getMeals().entrySet().stream()
+        final List<PendingMeal> meals = plan == null ? List.of()
+                : plan.getMeals().entrySet().stream()
                 .filter(entry -> !entry.getValue().isCooked())
                 .sorted(Map.Entry.comparingByKey())
                 .map(entry -> new PendingMeal(week, entry.getKey(),
